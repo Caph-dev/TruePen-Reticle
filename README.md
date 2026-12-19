@@ -13,7 +13,7 @@ A World of Tanks client mod that replaces vanilla's coarse 3-color armor-penetra
 
 ## Why TruePen?
 
-Under World of Tanks' standard $\pm 25\%$ penetration RNG ($\sigma = 0.33 \times r = 8.25\%$), vanilla's single yellow state covers everything from **6.5%** (almost certain bounce) to **93.5%** (near-guaranteed pen). TruePen computes the exact normal CDF probability so you can distinguish hopeless shots from weakspots instantly:
+Under World of Tanks' standard ±25% penetration RNG (`σ = 0.33 × r = 8.25%`), vanilla's single yellow state covers everything from **6.5%** (almost certain bounce) to **93.5%** (near-guaranteed pen). TruePen computes the exact normal CDF probability so you can distinguish hopeless shots from weakspots instantly:
 
 ![Same Yellow Example](assets/same_yellow_example.en.png)
 

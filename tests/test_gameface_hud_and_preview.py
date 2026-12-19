@@ -160,13 +160,14 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertEqual(first['lang'], 'zh_cn')
         self.assertEqual(first['reticleStyle'], 'vector_cross')
         self.assertTrue(first['reticleStyleLabel'])
+        self.assertIn('vanillaGunTagType', first)
         self.assertEqual(first['reticleThickness'], 2)
         self.assertTrue(first['reticleOutline'])
         self.assertEqual(len(first['reticleIdleColor']), 3)
         self.assertEqual(len(first['tier5Colors']), 5)
         self.assertFalse(first['showText'])
 
-        # Live settings change streams updated draft immediately
+        # Live settings change streams updated draft immediately (including float StepSlider index for text_font_size)
         api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {
             'reticle_style': 3,  # 'vector_circle'
             'reticle_size': 1.4,
@@ -174,6 +175,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
             'reticle_outline': False,
             'show_probability_text': True,
             'indicator_style': 3,  # 'percent_dots'
+            'text_font_size': 7.0,  # index 7 -> 28px
             'alpha_by_tier': True,
             'tier_high': 85,
         })
@@ -185,8 +187,13 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertFalse(second['reticleOutline'])
         self.assertTrue(second['showText'])
         self.assertEqual(second['indicatorStyle'], 'percent_dots')
+        self.assertEqual(second['fontSize'], 28)
         self.assertTrue(second['alphaByTier'])
         self.assertEqual(second['tierHigh'], 85)
+
+        # Direct pixel value (e.g. from reset_defaults) stays 16px instead of clamping to max index
+        self.assertEqual(mod.normalize_settings_payload({'text_font_size': 16})['text_font_size'], 16)
+        self.assertEqual(mod.normalize_settings_payload({'text_font_size': 4.0})['text_font_size'], 20)
 
         # Clicking 4-cutoff preset updates status note, live draft thresholds & tierNames immediately
         btn_cb(mod.MOD_ID, 'tier5_presets', None, 'aggressive')

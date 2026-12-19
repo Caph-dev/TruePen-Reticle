@@ -3007,7 +3007,8 @@ def _build_tier5_legend_html(settings=None):
     if cfg.get('distinct_zero_color', False):
         z_rgb = get_resolved_zero_color(cfg, is_colorblind=False)
         lines.append('%s %s' % (_format_swatch(z_rgb), _TEXT['tier_name_0']))
-    return '   '.join(lines[:3]) + '\n' + '   '.join(lines[3:])
+    split = 2 if _resolve_language_code(cfg.get('language', 'auto')) == 'en' else 3
+    return '  '.join(lines[:split]) + '\n' + '  '.join(lines[split:])
 
 
 def _option_label(key, value):
@@ -3176,6 +3177,20 @@ def _preview_is_colorblind():
         return False
 
 
+def _preview_vanilla_gun_tag_type():
+    try:
+        from helpers import dependency
+        from skeletons.account_helpers.settings_core import ISettingsCore
+        core = dependency.instance(ISettingsCore)
+        for key in ('sniper', 'arcade'):
+            cfg = core.getSetting(key)
+            if isinstance(cfg, dict) and 'gunTagType' in cfg:
+                return int(cfg['gunTagType'])
+    except Exception:
+        pass
+    return 3
+
+
 def _preview_payload(draft, status_message=''):
     lang_code = _resolve_language_code(draft.get('language', 'auto'))
     text_tbl = _LOCALIZATION.get(lang_code, _LOCALIZATION['en'])
@@ -3191,6 +3206,7 @@ def _preview_payload(draft, status_message=''):
         'modeLabel': text_tbl.get('opt_' + mode, mode),
         'reticleStyle': draft.get('reticle_style', 'vector_cross'),
         'reticleStyleLabel': text_tbl.get('opt_' + draft.get('reticle_style', 'vector_cross'), draft.get('reticle_style', 'vector_cross')),
+        'vanillaGunTagType': _preview_vanilla_gun_tag_type(),
         'reticleSize': float(draft.get('reticle_size', 1.0)),
         'reticleThickness': int(draft.get('reticle_thickness', 2)),
         'reticleOutline': bool(draft.get('reticle_outline', True)),
@@ -3428,19 +3444,21 @@ def build_settings_template():
             _gate_by_color_mode(_make_tier5_slider('tier_good', 35, 95, 1, 3, tab=tab_thresholds), (0, 2)),
             _gate_by_color_mode(_make_tier5_slider('tier_mid', 15, 80, 1, 2, tab=tab_thresholds), (0, 2)),
             _gate_by_color_mode(_make_tier5_slider('tier_low', 1, 50, 1, 1, tab=tab_thresholds), (0, 2)),
-            _gate_by_color_mode(_make_button_row('tier5_presets', 'tier5_presets', (
+            _gate_by_color_mode(_make_label('tier5_presets', tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_button_row('tier5_presets', None, (
                 ('balanced', _TEXT['tier5_preset_balanced'], 88),
                 ('conservative', _TEXT['tier5_preset_conservative'], 88),
                 ('aggressive', _TEXT['tier5_preset_aggressive'], 88),
-                ('vanilla_split', _TEXT['tier5_preset_vanilla'], 80),
+                ('vanilla_split', _TEXT['tier5_preset_vanilla'], 84),
             ), tab=tab_thresholds), (0, 2)),
             _gate_by_color_mode(_make_label('tier3_section', tab=tab_thresholds), (1,)),
             _gate_by_color_mode(_make_slider('green_threshold', 50, 99, 1, tab=tab_thresholds), (1,)),
             _gate_by_color_mode(_make_slider('red_threshold', 1, 50, 1, tab=tab_thresholds), (1,)),
-            _gate_by_color_mode(_make_button_row('tier3_presets', 'tier3_presets', (
-                ('75_25', '75% / 25%', 84),
-                ('80_20', '80% / 20%', 84),
-                ('85_15', '85% / 15%', 84),
+            _gate_by_color_mode(_make_label('tier3_presets', tab=tab_thresholds), (1,)),
+            _gate_by_color_mode(_make_button_row('tier3_presets', None, (
+                ('75_25', '75% / 25%', 92),
+                ('80_20', '80% / 20%', 92),
+                ('85_15', '85% / 15%', 92),
             ), tab=tab_thresholds), (1,)),
             _gate_by_color_mode(_make_label('gradient_threshold_hint', tab=tab_thresholds), (3,)),
             # Tab 3: Custom 5-Tier Named Colors
@@ -3620,8 +3638,17 @@ def normalize_settings_payload(raw_settings):
         if var_name not in normalized:
             continue
         raw_value = normalized[var_name]
-        if isinstance(raw_value, INTEGER_TYPES) and not isinstance(raw_value, bool):
-            idx = int(_clamp(raw_value, 0, len(options) - 1))
+        if isinstance(raw_value, bool):
+            continue
+        if var_name == 'text_font_size' and isinstance(raw_value, INTEGER_TYPES + (float,)):
+            num = int(round(float(raw_value)))
+            if num in options:
+                normalized[var_name] = num
+            else:
+                idx = int(_clamp(num, 0, len(options) - 1))
+                normalized[var_name] = options[idx]
+        elif isinstance(raw_value, INTEGER_TYPES + (float,)):
+            idx = int(_clamp(int(round(float(raw_value))), 0, len(options) - 1))
             normalized[var_name] = options[idx]
     return normalized
 

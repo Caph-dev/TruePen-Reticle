@@ -11,6 +11,9 @@ temp/
 /release/*.zip
 /release/SHA256SUMS.txt
 
+# Bundled third-party dependency binaries placed locally for packaging
+/deps/*.wotmod
+
 # Local tooling (Python 2.7 bundle, preview generators, etc.)
 tools/
 

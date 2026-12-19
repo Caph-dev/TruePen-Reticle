@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-20
+
+### Fixed / 修复
+- **Coherent Gameface preview crash**: fixed `createRadialGradient()` inner radius (`r0 = 0`) with a null guard in `draw.js`, resolving the blank Aslain Mod Menu preview canvas in v0.2.0.
+  - 修复 Coherent Gameface 中 `createRadialGradient()` 内半径非 `0` 返回 `null` 导致菜单实时预览空白的问题。
+- **Missing Chinese text in Gameface Canvas**: prioritized `CaphTprZh` / `WarheliosZHCN` in `ctx.font` when Chinese UI is active so all CJK labels render crisply alongside Latin/digits.
+  - 修复中文模式下 Gameface Canvas 仅加载西文字体导致预览区内中文全部不显示的问题。
+- **Authentic vanilla reticle preview**: read the player's actual in-game `gunTagType` from `ISettingsCore` (`sniper` / `arcade`) and render the exact matching `crosshairControls.swf` vanilla shape instead of a generic placeholder.
+  - 原版准星预览改为直接读取游戏 `ISettingsCore` 中的真实 `gunTagType`，按 `crosshairControls.swf` 实测几何还原对应准星造型。
+- **Live indicator font-size preview & StepSlider normalization**: removed the hard `11px` clamp when combining `percent_dots` + `show_armor_details`, scaled indicator font smoothly across `12–32px` inside the widened preview viewport, and fixed `normalize_settings_payload()` for float `StepSlider` indices and direct pixel values.
+  - 修复调整「指示器字号」在预览区无变化的问题（取消 `11px` 硬截断，改为全范围动态等比缩放，并修复 `StepSlider` 浮点索引与像素值归一 Bug）。
+- **Threshold preset button layout**: moved `4-cutoff presets` / `3-Tier quick cutoffs` labels onto dedicated lines above the button rows so labels no longer wrap into narrow vertical strips; balanced English 5-tier legend wrapping (`2 + 3`).
+  - 修复「概率阈值」页中 `4 档分界预设` / `3 档常用分界预设` 标题被 4 个按钮挤成竖排折行的问题，并优化英文版 5 档图例换行排版。
+
+### Docs / 文档
+- Added bilingual Aslain Mod Menu live-preview screenshots (`assets/mod_menu.en.png`, `assets/mod_menu.zh-CN.png`) and updated `README.md` / `README.zh-CN.md`.
+  - 新增中英文 Aslain Mod Menu 实机预览截图并同步更新双语 README。
+
 ## [0.2.0] - 2026-12-19
 
 ### Added / 新增

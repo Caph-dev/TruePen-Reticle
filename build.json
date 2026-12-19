@@ -10,7 +10,7 @@
         "id": "caphhh.truePenReticle",
         "name": "TruePen Reticle",
         "package_name": "caphhh.TruePenReticle.wotmod",
-        "version": "0.2.0"
+        "version": "0.2.1"
     },
     "packaging": {
         "bundle_dependencies": [

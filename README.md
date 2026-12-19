@@ -1,38 +1,103 @@
 # TruePen Reticle
 
-A World of Tanks client mod that replaces the coarse 3-color vanilla armor-penetration reticle (where **6.5% – 93.5%** penetration chance all appear identically yellow) with **exact normal-distribution penetration probability coloring**.
+English | [简体中文](README.zh-CN.md)
 
-## Features
+![TruePen Reticle Cover](assets/cover.png)
 
-- **Exact Probability Calculation**: Hooks `_CrosshairShotResults` directly to reuse the client's distance-attenuated penetration, normalization, ricochet, spaced armor, and HEAT jet-loss math with zero duplicate raycasts.
-- **Modern HE Untouched**: Leaves Modern HE (direct-fire HE, HESH, Rocket HE, spall HE) completely vanilla.
-- **5-Tier Discrete First (4 Modes Total)**:
-  - **5-Tier Discrete (Recommended Default)**: 5 crisp, glance-readable action bands (default `90 / 65 / 35 / 10%`) with one-click playstyle presets (*Balanced*, *Safe / Slow Reload*, *Aggressive / Fast*, *Vanilla Split*).
-  - **3-Tier Custom Thresholds**: familiar 3-color style with user-defined green/red probability cutoffs (default 75% / 25%).
-  - **Built-in Multi-Frame**: pure SWF frame switching (`green` / `yellow` / `orange` / `red` / `purple`) with zero `ColorTransform`. Also used automatically as a fallback if Scaleform tinting is unavailable on a custom crosshair. Optional HUD indicator colors now stay aligned with the active SWF frame.
-  - **Continuous RGB Gradient (Legacy / Advanced)**: smooth 0%–100% RGB ramp retained as an optional mode.
-- **10 Palettes + Per-Tier Custom Overrides**:
-  - Standard family: `standard`, `high_contrast` (magenta → red → yellow → mint), `dim_noise` (dimmed low tiers, bright high tiers), `vanilla_split` (subdivides vanilla's 6.5%–93.5% yellow band).
-  - CVD-safe family (Viénot/Machado verified): `reticle_red_blue` (all-type safe red → yellow → blue), `okabe_ito`, `ibm_cvd`, `cividis` (monotonic luminance gold standard), plus `colorblind` and `wargaming_cb`, with `auto` following the in-game colorblind setting.
-  - Override any of the 5 tiers (plus the 0%/ricochet highlight) with human-readable named swatches in-game or `#RRGGBB` hex values in `config.json`.
-- **Optional Dual-Coding & Multi-Dimensional Indicator**:
-  - `alpha_by_tier`: optionally dim low-probability tiers slightly while keeping high tiers crisp and opaque.
-  - Optional near-reticle indicator (off by default, supports Ctrl+Left-Drag) with `percent`, `dots` (`●●●●○`), `symbols` (`✓✓ / ✓ / ? / × / —`), or `percent_dots` styles.
-- **Aslain Mod Menu (Primary)**: 4-tab UI (*Reticle Color* / *Thresholds* / *5-Tier Colors* / *Indicator / Text*) with dynamic colored `██` swatch legends, interval labels, quick presets, and Simplified Chinese + English localization (plus legacy ModsSettingsAPI fallback).
+A World of Tanks client mod that replaces vanilla's coarse 3-color armor-penetration reticle (where **6.5% – 93.5%** penetration chance all appear identically yellow) with **exact normal-distribution penetration probability coloring**.
 
-## Visual Preview & Palette Editor
+- **Zero duplicate raycasts**: hooks `_CrosshairShotResults` directly to reuse distance attenuation, normalization, ricochet, spaced armor, and HEAT jet-loss math.
+- **Modern HE untouched**: direct-fire HE, HESH, Rocket HE, and spall HE remain completely vanilla.
+- **Glance-readable by default**: ships with 5 crisp discrete action bands (`90 / 65 / 35 / 10%`) to eliminate jitter during snap shots.
+- **Zero-clutter setup**: 5-tab Aslain Mod Menu with a live `3σ` bell-curve preview and English / Simplified Chinese localization (plus legacy `ModsSettingsAPI` fallback).
 
-In `tools/` (gitignored, excluded from `.wotmod` builds):
+## Why TruePen?
 
-- [tools/color_modes_preview.html](tools/color_modes_preview.html): Interactive 5-tier palette & threshold editor with drag-to-adjust cutoffs, per-tier color pickers, terrain/shape previews, and `config.json` import/export.
-- [tools/color_modes_preview.png](tools/color_modes_preview.png): High-DPI static comparison chart (regenerate with `python tools/generate_color_preview.py`).
+Under World of Tanks' standard $\pm 25\%$ penetration RNG ($\sigma = 0.33 \times r = 8.25\%$), vanilla's single yellow state covers everything from **6.5%** (almost certain bounce) to **93.5%** (near-guaranteed pen). TruePen computes the exact normal CDF probability so you can distinguish hopeless shots from weakspots instantly:
 
-## Build & Release
+![Same Yellow Example](assets/same_yellow_example.en.png)
+
+## Coloring Modes
+
+Four modes are available — **5-Tier Discrete** is recommended for fast decision-making in random battles, while **Continuous RGB Gradient**, **3-Tier Custom**, and **Built-in SWF Multi-Frame (`native_frames`)** remain selectable. If a custom crosshair does not support Scaleform `ColorTransform`, the mod automatically falls back to `native_frames`.
+
+![Three Core Coloring Modes](assets/coloring_modes.en.png)
+
+## 5-Tier Playstyle Presets
+
+Switch between four one-click tactical presets (*Balanced*, *Safe / Slow Reload*, *Aggressive / Fast*, *Vanilla Split*) or fine-tune every tier boundary individually with sliders:
+
+![5-Tier Playstyle Threshold Presets](assets/threshold_presets.en.png)
+
+## Color Palettes & Colorblind Safety
+
+Choose from **10 built-in palettes** across standard high-visibility and scientific colorblind-safe series, or override any individual tier (plus the `0% / ricochet` highlight) via named in-game swatches or `#RRGGBB` hex values in `config.json`. Setting `color_palette` to `auto` automatically follows the in-game colorblind toggle.
+
+![Color Palettes Overview](assets/palettes_overview.en.png)
+
+All CVD-safe palettes are verified with **Viénot 1999 (Prot/Deut)** and **Machado (Trit)** linear-RGB simulation matrices. **`reticle_red_blue`** keeps minimum adjacent perceptual distance (`Redmean Δ`) above 120 across every vision type, including grayscale:
+
+![Colorblind Safety Comparison](assets/cvd_comparison.en.png)
+
+## Optional Indicators & Dual-Coding
+
+The near-reticle indicator is **off by default** to keep the crosshair clean. When enabled, drag it freely in battle with `Ctrl + Left-Click` and choose from `percent`, `dots`, `symbols`, `percent_dots`, and optional effective-armor / penetration readouts (`show_armor_details`). Two additional readability layers can be toggled independently:
+
+- **`alpha_by_tier`**: dims low-probability tiers slightly (`60% / 72% / 88% / 96% / 100%`) so high-probability weakspots stand out immediately.
+- **`distinct_zero_color`**: separates `0%` / forced ricochet / module-only hits from low-probability red using a distinct highlight color.
+
+![Optional HUD Indicators, Dual-Coding Opacity and 0% Highlight](assets/indicator_and_dual_coding.en.png)
+
+## In-Game Configuration
+
+Primary UI integration uses **Aslain Mod Menu** with **5 tabs** and a live Gameface `3σ` bell-curve & reticle preview:
+
+| Tab | What You Can Adjust |
+| --- | --- |
+| **Reticle Color** | Master toggle, coloring mode, palette (`auto` or 10 built-ins), `alpha_by_tier`, `distinct_zero_color` |
+| **Thresholds** | 1-click playstyle presets, 5-tier cutoffs (`90 / 65 / 35 / 10%`), or 3-tier cutoffs (`75 / 25%`) |
+| **5-Tier Colors** | Per-tier named color overrides and `0% / ricochet` highlight color |
+| **Indicator / Text** | Optional HUD toggle, indicator style, armor/pen details, font size, opacity, shadow, drag lock |
+| **Scheme Guide** | Built-in visual reference cards for palettes, threshold presets, and coloring modes |
+
+## Installation
+
+Extract all `.wotmod` files from the release zip directly into `<World_of_Tanks>/mods/<client_version>/`:
+
+```text
+<World_of_Tanks>/
+└── mods/
+    ├── <client_version>/
+    │   ├── caphhh.TruePenReticle-<version>.wotmod
+    │   ├── aslain.modmenu_<version>.wotmod
+    │   └── net.openwg.gameface_<version>.wotmod
+    └── configs/
+        └── TruePenReticle/
+            └── config.json   (auto-created on first launch)
+```
+
+- `caphhh.TruePenReticle-<version>.wotmod` (this mod)
+- `aslain.modmenu_<version>.wotmod` (bundled unchanged from [Aslain/modmenu](https://github.com/Aslain/modmenu), permitted under its `NOTICE`)
+- `net.openwg.gameface_<version>.wotmod` (bundled unchanged from [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface), required by both Aslain Mod Menu and the optional Gameface HUD / live preview)
+
+No `configs/` folder is shipped in the zip — existing user configs are preserved when upgrading.
+
+## Development & Release
 
 ```powershell
+# Run offline unit tests
 python -m unittest discover -s tests -v
+
+# Check version, config, i18n, and Gameface asset parity
+python scripts/release.py --check
+
+# Build verified release artifacts (.wotmod, flat .zip, SHA256SUMS.txt)
 python scripts/release.py --build
+
+# Build and copy into the configured WoT client for in-game smoke testing
 python build.py --distribute --ingame
 ```
 
-See [RELEASE.md](RELEASE.md) and [CHANGELOG.md](CHANGELOG.md) for the full release checklist and GitHub Release publishing workflow. Licensed under [GPL-3.0-only](LICENSE).
+Local-only generators (gitignored, excluded from `.wotmod` builds) live under `tools/` (`color_modes_preview.html`, `generate_color_preview.py`, `generate_assets_showcase.py`, `generate_menu_guides.py`).
+
+See [RELEASE.md](RELEASE.md) and [CHANGELOG.md](CHANGELOG.md) for the release checklist and publishing workflow. Licensed under [GPL-3.0-only](LICENSE).

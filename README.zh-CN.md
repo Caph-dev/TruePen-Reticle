@@ -1,38 +1,103 @@
-# 击穿概率动态准星（TruePen Reticle）
+# 精算击穿准星（TruePen Reticle）
+
+[English](README.md) | 简体中文
+
+![TruePen Reticle 封面](assets/cover.png)
 
 面向《坦克世界》的客户端插件，用**精确正态分布击穿概率**替代原版粗糙的三色穿深指示器（解决原版 **6.5% ~ 93.5%** 击穿率全部显示为同一种黄色的问题）。
 
-## 核心特性
+- **零重复射线计算**：直接钩住 `_CrosshairShotResults`，复用客户端距离穿深衰减、入射角转正、跳弹、前置间隙与 HEAT 射流衰减结果。
+- **现代 HE 保持原版**：常规直瞄 HE、HESH、Rocket HE、磨血 HE 等完全不干预，保持原版准星显示。
+- **默认 5 档离散色阶**：按 `90 / 65 / 35 / 10%` 划分为 5 个余光一眼区分的行动区间，甩炮无色差抖动。
+- **所见即所得设置菜单**：Aslain Mod Menu 5 分页 + 实时 `3σ` 钟形曲线预览 + 简中/英文双语（亦兼容 `ModsSettingsAPI` 回退）。
 
-- **精确复现客户端穿透计算**：直接钩住 `_CrosshairShotResults`，复用客户端已算好的距离穿深衰减、入射角转正、跳弹、前置间隙消耗与 HEAT 射流衰减，按 WoT 正态分布（$\sigma = 0.33 \times r$，常规 $\pm 25\%$ 炮弹即 $\sigma = 8.25\%$）实时换算精确击穿概率。
-- **现代 HE 保持原版逻辑**：所有走 Modern HE 逻辑的炮弹（常规直瞄 HE、HESH、Rocket HE、磨血 HE 等）完全不干预，保持原版准星显示。
-- **以 5 档离散色阶为核心（共 4 种模式）**：
-  - **5 档离散色阶（推荐默认）**：5 个余光一眼区分的行动区间（默认 `90 / 65 / 35 / 10%`），内置 **均衡 / 稳健(长装填) / 激进(速射) / 原版增强** 四套打法预设。
-  - **3 档自定义阈值**：保持红/黄/绿三色习惯，自定义绿/红分界线（默认 ≥75% 绿、≤25% 红）。
-  - **原版内置多色帧**：零滤镜，直接使用 `crosshairControls.swf` 内置多色帧（绿/黄/橙/红/紫）；第三方准星不支持 Scaleform `ColorTransform` 时也会自动降级到此模式。可选旁置文字颜色现已与 SWF 帧色保持一致。
-  - **连续真彩渐变（旧版/进阶）**：保留 0% ~ 100% 平滑 RGB 插值模式供偏爱渐变的用户选用。
-- **10 套配色方案 + 逐档自定义**：
-  - 常规方案：`standard`（标准）、`high_contrast`（高辨识度冷暖跳变）、`dim_noise`（亮度降噪）、`vanilla_split`（原版盲区细分）。
-  - 科学色盲安全方案：`reticle_red_blue`（增强红蓝，四种视觉全 ≥129）、`okabe_ito`（Okabe-Ito 蓝黄橙）、`ibm_cvd`（IBM 无障碍高饱和）、`cividis`（严格单调亮度金标准），以及 `colorblind`（色盲增强）、`wargaming_cb`（原版色盲）；支持 `auto` 自动跟随游戏内色盲开关。
-  - 支持在菜单里通过**中文色名下拉框**逐档覆盖 5 档颜色与 0%/跳弹高亮色（`config.json` 中亦支持 `#RRGGBB` 自定义 Hex）。
-- **颜色 + 透明度双编码（可选）**：开启 `alpha_by_tier` 后，低概率档位略微暗淡降噪，高概率与稳穿档保持高亮不透明。
-- **0% / 强制跳弹 / 仅坏模块单独高亮（可选）**：用独立颜色与极低概率击穿区分。
-- **可选极简多维指示器**：默认关闭以保持纯净准星；开启后支持 `百分比 (92%)`、`5 格能量点 (●●●●○)`、`战术符号 (✓✓ / ✓ / ? / × / —)`、`百分比+能量点`，可附带等效/穿深并支持 `Ctrl + 左键` 拖动位置。
-- **所见即所得设置集成**：Aslain Mod Menu 4 分页（准星配色 / 概率阈值 / 自定义 5 档色 / 指示器与文字），内置动态彩色 `██` 色块与区间预览、简中/英文双语界面（亦兼容 ModsSettingsAPI）。
+## 为什么需要 TruePen？
 
-## 可视化预览与编辑器
+在《坦克世界》常规炮弹 $\pm 25\%$ 穿深随机浮动（$\sigma = 0.33 \times r = 8.25\%$）下，原版的“黄色”覆盖了从 **6.5%**（几乎必跳）到 **93.5%**（接近稳穿）的巨大区间。TruePen 实时计算精确正态累积概率，让你一眼区分打不穿的硬装甲与可击穿弱点：
 
-在 `tools/` 目录下提供了零依赖的可视化工具（已加入 `.gitignore`，不影响打包）：
+![原版同黄不同命示例](assets/same_yellow_example.zh-CN.png)
 
-- [tools/color_modes_preview.html](tools/color_modes_preview.html)：交互式 5 档调色板编辑器（支持拖动改阈值、逐档选色、对比相邻档色差、导入/导出 `config.json`）。
-- [tools/color_modes_preview.png](tools/color_modes_preview.png)：6 套配色 × 5 档方案 / 战术预设 / 双编码与地形实景对比图（运行 `python tools/generate_color_preview.py` 可随时重新生成）。
+## 变色模式
 
-## 构建与发布
+内置 4 种变色模式 —— 默认推荐 **5 档离散色阶**，同时保留 **连续真彩渐变**、**3 档自定义阈值** 与零滤镜的 **原版 SWF 多色帧（`native_frames`）**；若第三方准星不支持 Scaleform `ColorTransform`，会自动降级至 `native_frames`。
+
+![三大变色模式](assets/coloring_modes.zh-CN.png)
+
+## 5 档打法阈值预设
+
+提供 4 套一键战术预设（**均衡 / 稳健(长装填) / 激进(速射) / 原版增强**），也支持用滑块自由微调每条分界线：
+
+![5 档打法阈值方案](assets/threshold_presets.zh-CN.png)
+
+## 配色方案与色盲安全
+
+内置 **10 套配色方案**（涵盖常规高辨识系列与科学色盲安全系列），并支持在菜单通过色名下拉框逐档覆盖 5 档颜色与 `0% / 跳弹` 高亮色（`config.json` 中亦支持 `#RRGGBB` Hex）。`color_palette` 设为 `auto` 时会自动跟随游戏内色盲开关。
+
+![配色方案总览](assets/palettes_overview.zh-CN.png)
+
+所有色盲安全方案均经过 **Viénot 1999（红/绿）** 与 **Machado（蓝黄）** 线性 RGB 矩阵校验。推荐的 **`增强红蓝（reticle_red_blue）`** 在全部视觉类型（含纯灰度）下的相邻最小色差（`Redmean Δ`）均 ≥ 123：
+
+![色盲安全验证对比](assets/cvd_comparison.zh-CN.png)
+
+## 可选指示器与双编码
+
+近准星指示器**默认关闭**以保持纯净准星。开启后可在战斗中按住 **`Ctrl + 左键`** 自由拖动位置，支持 `percent`、`dots`、`symbols`、`percent_dots` 四种样式及可选等效/穿深附加读数（`show_armor_details`）；另可独立开启两层辨识度增强：
+
+- **`alpha_by_tier`（透明度双编码）**：低概率档位适当压暗降噪（`60% / 72% / 88% / 96% / 100%`），让高概率弱点更突出。
+- **`distinct_zero_color`（0% / 跳弹高亮）**：用独立颜色把 `0%` / 强制跳弹 / 仅坏模块与极低概率击穿区分开。
+
+![指示器样式与双编码预览](assets/indicator_and_dual_coding.zh-CN.png)
+
+## 游戏内设置
+
+主菜单集成于 **Aslain Mod Menu**（共 **5 个分页**，右侧内置 Gameface 实时 `3σ` 正态曲线与准星预览）：
+
+| 分页 | 可配置项 |
+| --- | --- |
+| **准星配色** | 总开关、变色模式、配色方案（`auto` 或 10 套内置）、透明度双编码、0%/跳弹独立高亮 |
+| **概率阈值** | 一键打法预设、5 档分界线（默认 `90 / 65 / 35 / 10%`）或 3 档分界线（默认 `75 / 25%`） |
+| **自定义 5 档色** | 逐档覆盖 5 档颜色与 `0% / 跳弹` 高亮色 |
+| **指示器/文字** | 可选 HUD 开关、指示器样式、等效/穿深读数、字号、透明度、阴影、拖动锁定 |
+| **方案图鉴** | 内置中英双语配色、阈值预设与变色模式图鉴 |
+
+## 安装说明
+
+将发布 `.zip` 中的所有 `.wotmod` 文件直接解压放入 `<坦克世界目录>/mods/<当前版本号>/`（zip 内无版本号文件夹，也没有 `configs/` 文件夹）：
+
+```text
+<坦克世界目录>/
+└── mods/
+    ├── <当前版本号>/
+    │   ├── caphhh.TruePenReticle-<version>.wotmod
+    │   ├── aslain.modmenu_<version>.wotmod
+    │   └── net.openwg.gameface_<version>.wotmod
+    └── configs/
+        └── TruePenReticle/
+            └── config.json   （首次启动自动生成）
+```
+
+- `caphhh.TruePenReticle-<version>.wotmod`（本插件本体）
+- `aslain.modmenu_<version>.wotmod`（原样附带自 [Aslain/modmenu](https://github.com/Aslain/modmenu)，依据其 `NOTICE` 允许原样随包分发）
+- `net.openwg.gameface_<version>.wotmod`（原样附带自 [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface)，为 Aslain Mod Menu 与实时预览 / Gameface HUD 的必要依赖）
+
+插件首次启动会自动生成 `mods/configs/TruePenReticle/config.json`，覆盖升级不会影响已有配置。
+
+## 开发与发布
 
 ```powershell
+# 运行离线单元测试
 python -m unittest discover -s tests -v
+
+# 校验版本、默认配置、双语词条与 Gameface 资源一致性
+python scripts/release.py --check
+
+# 构建完整发布产物（.wotmod、扁平 .zip、SHA256SUMS.txt）
 python scripts/release.py --build
+
+# 构建并复制到本地配置的 WoT 客户端做实机冒烟测试
 python build.py --distribute --ingame
 ```
 
-完整发版流程、校验与 GitHub Release 发布见 [RELEASE.md](RELEASE.md) 与 [CHANGELOG.md](CHANGELOG.md)；协议见 [LICENSE](LICENSE)（GPL-3.0-only）。
+本地可视化与生成脚本位于 `tools/` 目录（已加入 `.gitignore`，不打入 `.wotmod`）：`color_modes_preview.html`、`generate_color_preview.py`、`generate_assets_showcase.py`、`generate_menu_guides.py`。
+
+完整发版清单与 GitHub Release 发布流程见 [RELEASE.md](RELEASE.md) 与 [CHANGELOG.md](CHANGELOG.md)；开源协议见 [LICENSE](LICENSE)（GPL-3.0-only）。

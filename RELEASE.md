@@ -31,11 +31,11 @@ All version/config checks and packaging are automated via [scripts/release.py](s
    ```
    This automatically:
    - Checks `build.json` ↔ `MOD_VERSION` version parity
-   - Checks `mods/configs/.../config.json` ↔ `resources/out/mods/configs/.../config.json` ↔ `DEFAULT_SETTINGS` parity
+   - Checks `mods/configs/TruePenReticle/config.json` ↔ `DEFAULT_SETTINGS` parity (the release zip intentionally omits `mods/configs/`; the mod auto-creates `config.json` on first launch)
    - Checks all 6 bilingual `guide_*_{zh,en}.png` assets exist in `resources/gameface/`
    - Runs `python -m unittest discover -s tests -v`
-   - Runs `python build.py --distribute` (Python 2.7 `.pyc` build)
-   - Verifies `.wotmod` contains `meta.xml` with the expected version and all 6 guide PNGs
+   - Runs `python build.py --distribute` (Python 2.7 `.pyc` build; bundles unchanged `aslain.modmenu_*.wotmod` and `net.openwg.gameface_*.wotmod` from `deps/` or `<game_folder>/mods/<game_version>/` into a flat zip with no version folder)
+   - Verifies `.wotmod` contains `meta.xml` with the expected version and all 6 guide PNGs, and the `.zip` is flat containing only the mod and its required dependencies (no `configs/` or version folders)
    - Writes `release/SHA256SUMS.txt`
 4. **In-game smoke test / 实机冒烟测试**:
    ```powershell
@@ -51,11 +51,11 @@ All version/config checks and packaging are automated via [scripts/release.py](s
    python scripts/release.py --publish
    ```
    `--publish` reads the target repo dynamically from `git remote get-url origin` (no hardcoded repo name), extracts the matching section from `CHANGELOG.md` as release notes, and uploads:
-   - `release/<archive>-<version>.zip` (ready-to-extract player package)
+   - `release/<archive>-<version>.zip` (flat bundle containing only `caphhh.TruePenReticle-<version>.wotmod` + unchanged `aslain.modmenu_*.wotmod` and `net.openwg.gameface_*.wotmod`; extract into `<WoT>/mods/<version>/`)
    - `release/<package>-<version>.wotmod` (standalone mod package)
    - `release/SHA256SUMS.txt`
 
 ## Troubleshooting / 常见问题
 
-- **Config drift error**: run `python scripts/release.py --sync-config` to regenerate both default `config.json` files directly from `DEFAULT_SETTINGS`.
+- **Config drift error**: run `python scripts/release.py --sync-config` to regenerate the default `config.json` directly from `DEFAULT_SETTINGS`.
 - **Guide images out of date**: if you modified any palette colors, run `python tools/generate_menu_guides.py` and `python tools/generate_assets_showcase.py` before `--build`.

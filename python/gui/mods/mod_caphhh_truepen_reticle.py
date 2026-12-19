@@ -268,7 +268,7 @@ _LOCALIZATION = {
         'col_slate': 'Cool Slate Gray',
     },
     'zh_cn': {
-        'mod_name': '击穿概率动态准星',
+        'mod_name': '精算击穿准星',
         'mod_desc': '基于正态分布精确计算击穿概率并动态着色准星（仅改造 AP/APCR/HEAT/传统 HE，现代 HE 保持原版逻辑）。',
         'tab_reticle': '准星配色',
         'tab_thresholds': '概率阈值',

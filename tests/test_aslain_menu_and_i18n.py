@@ -103,7 +103,7 @@ class AslainMenuAndI18nTests(unittest.TestCase):
     def test_client_language_detection_cn_and_en(self):
         mod_cn = self._load_mod(client_lang='cn')
         self.assertEqual(mod_cn._resolve_language_code('auto'), 'zh_cn')
-        self.assertEqual(mod_cn._TEXT['mod_name'], '击穿概率动态准星')
+        self.assertEqual(mod_cn._TEXT['mod_name'], '精算击穿准星')
 
         mod_zh = self._load_mod(client_lang='zh-CN')
         self.assertEqual(mod_zh._resolve_language_code('auto'), 'zh_cn')
@@ -122,7 +122,7 @@ class AslainMenuAndI18nTests(unittest.TestCase):
         self.assertEqual(linkage, mod.MOD_ID)
         self.assertIs(cb, mod.on_settings_changed)
         self.assertIs(btn_cb, mod.on_menu_button_clicked)
-        self.assertEqual(tpl['modDisplayName'], '击穿概率动态准星')
+        self.assertEqual(tpl['modDisplayName'], '精算击穿准星')
         self.assertEqual(tpl['modAuthor'], 'Caph-dev')
         self.assertEqual(tpl['modVersion'], mod.MOD_VERSION)
 
@@ -179,7 +179,7 @@ class AslainMenuAndI18nTests(unittest.TestCase):
     def test_language_switch_reregisters_aslain_template(self):
         api = _FakeAslainApi(can_open=True)
         mod = self._load_mod(client_lang='zh_cn', aslain_api=api)
-        self.assertEqual(api.templates[-1][1]['modDisplayName'], '击穿概率动态准星')
+        self.assertEqual(api.templates[-1][1]['modDisplayName'], '精算击穿准星')
 
         # Switch language dropdown to index 1 ('en')
         mod.on_settings_changed(mod.MOD_ID, {'language': 1})

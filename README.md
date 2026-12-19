@@ -7,9 +7,10 @@ English | [简体中文](README.zh-CN.md)
 A World of Tanks client mod that replaces vanilla's coarse 3-color armor-penetration reticle (where **6.5% – 93.5%** penetration chance all appear identically yellow) with **exact normal-distribution penetration probability coloring**.
 
 - **Zero duplicate raycasts**: hooks `_CrosshairShotResults` directly to reuse distance attenuation, normalization, ricochet, spaced armor, and HEAT jet-loss math.
+- **Native Scaleform HD vector reticle**: draws razor-sharp, 0-latency vector reticles (`vector_cross`, `vector_cross_gap`, `vector_dot`, `vector_circle`, `vector_chevron`) directly inside `GunMarkerTag.graphics` with exact RGB and pure-black outlines — plus an improved **Vanilla Compatibility Mode (`vanilla`)** with hue-matched multi-frame tinting for vanilla/third-party SWF crosshairs.
 - **Modern HE untouched**: direct-fire HE, HESH, Rocket HE, and spall HE remain completely vanilla.
 - **Glance-readable by default**: ships with 5 crisp discrete action bands (`90 / 65 / 35 / 10%`) to eliminate jitter during snap shots.
-- **Zero-clutter setup**: 5-tab Aslain Mod Menu with a live `3σ` bell-curve preview and English / Simplified Chinese localization (plus legacy `ModsSettingsAPI` fallback).
+- **Zero-clutter setup**: 5-tab Aslain Mod Menu with a live in-battle reticle, 5-dot/HUD indicator & `3σ` bell-curve preview and English / Simplified Chinese localization (plus legacy `ModsSettingsAPI` fallback).
 
 ## Why TruePen?
 
@@ -50,11 +51,13 @@ The near-reticle indicator is **off by default** to keep the crosshair clean. Wh
 
 ## In-Game Configuration
 
-Primary UI integration uses **Aslain Mod Menu** with **5 tabs** and a live Gameface `3σ` bell-curve & reticle preview:
+Primary UI integration uses **Aslain Mod Menu** with **5 tabs** and a live Gameface preview (1:1 in-battle reticle & indicator viewport + `3σ` bell curve):
+
+![Aslain Mod Menu Live Preview](assets/mod_menu.en.png)
 
 | Tab | What You Can Adjust |
 | --- | --- |
-| **Reticle Color** | Master toggle, coloring mode, palette (`auto` or 10 built-ins), `alpha_by_tier`, `distinct_zero_color` |
+| **Reticle Color** | Master toggle, coloring mode, palette (`auto` or 10 built-ins), reticle style (5 HD vector shapes + Vanilla Compatibility), vector size / thickness / pure-black outline / idle color, `alpha_by_tier`, `distinct_zero_color` |
 | **Thresholds** | 1-click playstyle presets, 5-tier cutoffs (`90 / 65 / 35 / 10%`), or 3-tier cutoffs (`75 / 25%`) |
 | **5-Tier Colors** | Per-tier named color overrides and `0% / ricochet` highlight color |
 | **Indicator / Text** | Optional HUD toggle, indicator style, armor/pen details, font size, opacity, shadow, drag lock |

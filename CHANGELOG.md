@@ -3,6 +3,30 @@
 All notable changes to this project will be documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-19
+
+### Added / 新增
+- **Native Scaleform HD Vector Reticle (`gunTag.graphics`)** with zero-latency C++ tracking, exact RGB rendering, and crisp pure-black outline (default: `vector_cross`):
+  - 5 built-in vector shapes: **HD Vector Crosshair (`vector_cross`)**, **Tactical Hollow Crosshair (`vector_cross_gap`)**, **Precision Center Dot (`vector_dot`)**, **Tactical Circle + Dot (`vector_circle`)**, and **A-Shape Chevron (`vector_chevron`)**.
+  - Customizable `reticle_size` (`0.6x–2.0x`), `reticle_thickness` (`1px–4px`), `reticle_outline` (pure-black 1px outline), and `reticle_idle_color` (off-target neutral color).
+  - Keeps Modern HE 100% mathematically vanilla (3-state colors on the active vector shape) and automatically falls back if `gunTag.graphics` is unavailable.
+  - 新增**原生 Scaleform `gunTag.graphics` 自绘高清矢量准星**（默认 `vector_cross`）：零延迟原生跟随、100% 真彩无偏色与纯黑描边，提供 **高清十字线 / 战术中空十字 / 精准中心点 / 战术圆圈 / A 字型箭头** 5 种造型，支持大小、线宽、纯黑描边与空闲色自定义；现代 HE 保持原版 3 态逻辑，异常时自动回退。
+- **Improved Vanilla Reticle Compatibility Mode (`vanilla`)**:
+  - Selectable directly in Aslain Mod Menu under `Reticle style` (`准星造型` → `原版准星染色（优化兼容模式）`), preserving vanilla or third-party SWF reticle shapes.
+  - Hue-matched multi-frame calibration (`compute_vanilla_tint`) eliminates the purple/blue/red border halo color shift on `X_noob_55` (`tagType=3`) and `A_noob_52` (`tagType=0`).
+  - 保留并优化**原版准星染色兼容模式 (`vanilla`)**，可在菜单「准星造型」中手动切换；新增按目标色相自动选底帧的防偏色校准，消除 `X_noob_55` / `A_noob_52` 紫红描边导致的绿/黄/翠青偏蓝偏暗问题。
+- **Upgraded Aslain Mod Menu Live Preview (`380 × 216`)**:
+  - Added an in-battle reticle viewport (1:1 real-scale reticle inside an aiming circle + live 5-dot / percent / symbol indicator right beneath it, including off-target idle state) alongside live telemetry and the `3σ` normal-distribution bell curve.
+  - 升级 Aslain 菜单顶部实时预览（`380 × 216`）：新增左上「实战准星 + 5 格能量点/指示器」1:1 同屏预览视口（含未瞄准空闲态演示）、右上实时规格面板与下方 `3σ` 正态分布曲线。
+
+### Improved / 优化
+- Gameface HUD and menu preview now load `WarheliosZHCN` CJK fonts and render `● / ○ / ✓ / ⊘` as crisp vector glyphs instead of fallback bitmap characters.
+  - Gameface HUD 与菜单预览加载 `WarheliosZHCN` 中文字体，并将 `● / ○ / ✓ / ⊘` 改为纯矢量图形绘制，彻底清晰不发虚。
+- Live syncing of 5-tier range labels in Aslain Mod Menu (`syncTierLabels`) and ascending `0% → 100%` probability axis orientation on the preview bell curve and threshold guides.
+  - Aslain 菜单内 5 档区间文字实时联动更新，预览曲线与阈值图鉴统一为左低右高（`0% → 100%`）。
+- Bypass shot-result sampling cleanly when the mod is disabled until re-enabled.
+  - 插件禁用时干净跳过采样逻辑，减少无效开销并在重新启用后即时恢复。
+
 ## [0.1.0] - 2026-12-19
 
 ### Added / 新增

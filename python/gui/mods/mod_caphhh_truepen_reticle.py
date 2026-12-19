@@ -135,7 +135,7 @@ else:
 
 MOD_ID = 'caphhh.truePenReticle'
 MOD_NAME = 'TruePen Reticle'
-MOD_VERSION = '0.1.0'
+MOD_VERSION = '0.2.0'
 LOG_PREFIX = '[TruePenReticle] '
 
 CONFIG_RELATIVE_PATH = os.path.join('mods', 'configs', 'TruePenReticle', 'config.json')

@@ -1,28 +1,28 @@
 {
-    "version": 1,
-    "software": {
-        "python": "tools/python27/python.exe"
-    },
     "game": {
-        "force": false,
         "folder": "D:\\GAME\\World_of_Tanks_CN",
+        "force": false,
         "version": "2.4.2.2"
     },
+    "info": {
+        "archive_name": "caphhh.TruePenReticle.zip",
+        "description": "Dynamically colors the crosshair armor penetration indicator using exact normal-distribution penetration probability.",
+        "id": "caphhh.truePenReticle",
+        "name": "TruePen Reticle",
+        "package_name": "caphhh.TruePenReticle.wotmod",
+        "version": "0.2.0"
+    },
     "packaging": {
-        "ship_python_source": false,
-        "distribute_resources_zip": true,
-        "flat_archive": true,
         "bundle_dependencies": [
             "aslain.modmenu_*.wotmod",
             "net.openwg.gameface_*.wotmod"
-        ]
+        ],
+        "distribute_resources_zip": true,
+        "flat_archive": true,
+        "ship_python_source": false
     },
-    "info": {
-        "id": "caphhh.truePenReticle",
-        "name": "TruePen Reticle",
-        "description": "Dynamically colors the crosshair armor penetration indicator using exact normal-distribution penetration probability.",
-        "version": "0.1.0",
-        "package_name": "caphhh.TruePenReticle.wotmod",
-        "archive_name": "caphhh.TruePenReticle.zip"
-    }
+    "software": {
+        "python": "tools/python27/python.exe"
+    },
+    "version": 1
 }

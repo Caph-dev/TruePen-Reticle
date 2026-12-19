@@ -6,6 +6,7 @@
 # Bytecode builds use Python 2.7 (matching the WoT client). Set build.json
 # software.python or WOT_PYTHON27, or pass --source to package .py directly.
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -250,6 +251,55 @@ def cleanup_python_artifacts(source_dir):
                 remove_path(os.path.join(root, directory))
 
 
+def _parse_version_tuple(text):
+    nums = re.findall(r'\d+', text or '')
+    return tuple(int(n) for n in nums)
+
+
+def _read_wotmod_meta_version(path):
+    try:
+        archive = zipfile.ZipFile(path, 'r')
+        try:
+            root = ET.fromstring(archive.read('meta.xml'))
+            return (root.findtext('version') or '').strip()
+        finally:
+            archive.close()
+    except Exception:
+        return ''
+
+
+def resolve_dependency_wotmod(pattern, game_folder, game_version):
+    """Locate the highest-version matching .wotmod in deps/ or game mods/<version>/."""
+    search_roots = []
+    deps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deps')
+    if os.path.isdir(deps_dir):
+        search_roots.append(deps_dir)
+    if game_folder and game_version:
+        mods_ver_dir = os.path.join(game_folder, 'mods', game_version)
+        if os.path.isdir(mods_ver_dir):
+            search_roots.append(mods_ver_dir)
+
+    matches = []
+    for root_dir in search_roots:
+        for root, _dirs, files in os.walk(root_dir):
+            for name in files:
+                if fnmatch.fnmatch(name, pattern):
+                    full_path = os.path.join(root, name)
+                    ver_str = _read_wotmod_meta_version(full_path) or name
+                    matches.append((_parse_version_tuple(ver_str), full_path))
+        if matches:
+            break
+
+    if not matches:
+        raise ValueError(
+            'Required dependency %r not found in deps/ or %s.' % (
+                pattern, os.path.join(game_folder or '<game>', 'mods', game_version or '<version>'),
+            )
+        )
+    matches.sort(key=lambda item: (item[0], os.path.basename(item[1])))
+    return matches[-1][1]
+
+
 def main():
     parser = argparse.ArgumentParser(description='Build caphhh.TruePenReticle WoT mod.')
     parser.add_argument('--ingame', action='store_true', help='Copy build output into the configured WoT folder.')
@@ -300,12 +350,29 @@ def main():
     print('Built %s' % output_package)
 
     if args.distribute:
+        packaging = config.get('packaging', {})
+        flat_archive = bool(packaging.get('flat_archive', False))
+        dep_patterns = packaging.get('bundle_dependencies') or []
         dist_root = os.path.join(temp_dir, 'distribute')
-        dist_mods = os.path.join(dist_root, 'mods', game_version)
-        ensure_dir(dist_mods)
-        shutil.copy2(output_package, os.path.join(dist_mods, wotmod_name))
-        if os.path.isdir(os.path.join('resources', 'out')):
-            copytree(os.path.join('resources', 'out'), dist_root)
+        if flat_archive:
+            ensure_dir(dist_root)
+            shutil.copy2(output_package, os.path.join(dist_root, wotmod_name))
+            for pattern in dep_patterns:
+                dep_path = resolve_dependency_wotmod(pattern, game_folder, game_version)
+                dep_name = os.path.basename(dep_path)
+                shutil.copy2(dep_path, os.path.join(dist_root, dep_name))
+                print('Bundled dependency: %s (from %s)' % (dep_name, dep_path))
+        else:
+            dist_mods = os.path.join(dist_root, 'mods', game_version)
+            ensure_dir(dist_mods)
+            shutil.copy2(output_package, os.path.join(dist_mods, wotmod_name))
+            for pattern in dep_patterns:
+                dep_path = resolve_dependency_wotmod(pattern, game_folder, game_version)
+                dep_name = os.path.basename(dep_path)
+                shutil.copy2(dep_path, os.path.join(dist_mods, dep_name))
+                print('Bundled dependency: %s (from %s)' % (dep_name, dep_path))
+            if os.path.isdir(os.path.join('resources', 'out')):
+                copytree(os.path.join('resources', 'out'), dist_root)
         zip_folder(dist_root, output_archive)
         print('Built %s' % output_archive)
 

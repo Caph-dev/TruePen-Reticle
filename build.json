@@ -10,7 +10,12 @@
     },
     "packaging": {
         "ship_python_source": false,
-        "distribute_resources_zip": true
+        "distribute_resources_zip": true,
+        "flat_archive": true,
+        "bundle_dependencies": [
+            "aslain.modmenu_*.wotmod",
+            "net.openwg.gameface_*.wotmod"
+        ]
     },
     "info": {
         "id": "caphhh.truePenReticle",

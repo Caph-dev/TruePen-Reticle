@@ -7,12 +7,13 @@ No hardcoded version numbers, repository names, or per-version wrapper scripts.
 
 Commands:
     python scripts/release.py --check         # Validate version, configs, assets, i18n & unit tests
-    python scripts/release.py --sync-config   # Regenerate both default config.json files from DEFAULT_SETTINGS
+    python scripts/release.py --sync-config   # Regenerate default config.json from DEFAULT_SETTINGS
     python scripts/release.py --bump 0.2.0    # Update build.json and MOD_VERSION atomically
     python scripts/release.py --build         # Run --check, build .wotmod + .zip, verify contents & write SHA256SUMS.txt
     python scripts/release.py --publish       # Create/update GitHub Release v<version> using gh CLI & git remote origin
 """
 import argparse
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -29,7 +30,6 @@ BUILD_JSON = os.path.join(ROOT_DIR, 'build.json')
 MOD_PY = os.path.join(ROOT_DIR, 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
 CONFIG_PATHS = (
     os.path.join(ROOT_DIR, 'mods', 'configs', 'TruePenReticle', 'config.json'),
-    os.path.join(ROOT_DIR, 'resources', 'out', 'mods', 'configs', 'TruePenReticle', 'config.json'),
 )
 GAMEFACE_DIR = os.path.join(ROOT_DIR, 'resources', 'gameface', 'gui', 'gameface', 'mods', 'caphhhTpr')
 REQUIRED_GAMEFACE_FILES = (
@@ -170,7 +170,7 @@ def run_checks(skip_tests=False):
         return False
 
     print('[OK] Version parity: %s' % build_ver)
-    print('[OK] Default configs synced with DEFAULT_SETTINGS (%d keys)' % len(defaults))
+    print('[OK] Default config synced with DEFAULT_SETTINGS (%d keys)' % len(defaults))
     print('[OK] Gameface assets present (%d files)' % len(REQUIRED_GAMEFACE_FILES))
     print('[OK] Localization parity EN/ZH-CN (%d keys)' % len(en_keys))
 
@@ -207,6 +207,46 @@ def verify_wotmod(wotmod_path, expected_version):
     ))
 
 
+def verify_release_zip(zip_path, expected_wotmod_name, flat_archive=True, dep_patterns=()):
+    with zipfile.ZipFile(zip_path, 'r') as z:
+        names = z.namelist()
+        config_entries = [n for n in names if 'configs/' in n]
+        if config_entries:
+            raise RuntimeError('Release zip must not contain configs/: %s' % config_entries)
+        if flat_archive:
+            nested = [n for n in names if '/' in n or '\\' in n]
+            if nested:
+                raise RuntimeError('Flat release zip must not contain folders: %s' % nested)
+            basenames = list(names)
+        else:
+            basenames = [os.path.basename(n) for n in names if not n.endswith('/')]
+
+        expected_set = set()
+        if basenames.count(expected_wotmod_name) != 1:
+            raise RuntimeError('Expected exactly one %s in %s, got %s' % (
+                expected_wotmod_name, zip_path, basenames,
+            ))
+        expected_set.add(expected_wotmod_name)
+
+        bundled = []
+        for pattern in dep_patterns:
+            matched = [n for n in basenames if fnmatch.fnmatch(n, pattern)]
+            if len(matched) != 1:
+                raise RuntimeError('Expected exactly one %r in %s, got %s' % (
+                    pattern, zip_path, matched,
+                ))
+            expected_set.add(matched[0])
+            bundled.append(matched[0])
+
+        extra = sorted(set(basenames) - expected_set)
+        if extra:
+            raise RuntimeError('Unexpected extra entries in release zip %s: %s' % (zip_path, extra))
+
+    print('[OK] Verified %s (flat=%s, entries=%s)' % (
+        os.path.basename(zip_path), flat_archive, [expected_wotmod_name] + bundled,
+    ))
+
+
 def build_release(use_source=False, regen_guides=False):
     if regen_guides:
         subprocess.check_call([sys.executable, os.path.join(ROOT_DIR, 'tools', 'generate_menu_guides.py')], cwd=ROOT_DIR)
@@ -222,7 +262,14 @@ def build_release(use_source=False, regen_guides=False):
     wotmod_name, zip_name = versioned_names(cfg)
     wotmod_path = os.path.join(RELEASE_DIR, wotmod_name)
     zip_path = os.path.join(RELEASE_DIR, zip_name)
+    packaging = cfg.get('packaging', {})
     verify_wotmod(wotmod_path, cfg['info']['version'])
+    verify_release_zip(
+        zip_path,
+        wotmod_name,
+        flat_archive=bool(packaging.get('flat_archive', False)),
+        dep_patterns=tuple(packaging.get('bundle_dependencies') or ()),
+    )
 
     sums_path = os.path.join(RELEASE_DIR, 'SHA256SUMS.txt')
     lines = [
@@ -296,7 +343,7 @@ def main():
     parser = argparse.ArgumentParser(description='Release engineering CLI for TruePen Reticle.')
     parser.add_argument('--check', action='store_true', help='Validate versions, configs, assets, i18n & tests.')
     parser.add_argument('--skip-tests', action='store_true', help='Skip unittest during --check.')
-    parser.add_argument('--sync-config', action='store_true', help='Regenerate default config.json files from DEFAULT_SETTINGS.')
+    parser.add_argument('--sync-config', action='store_true', help='Regenerate default config.json from DEFAULT_SETTINGS.')
     parser.add_argument('--bump', metavar='X.Y.Z', help='Update build.json and MOD_VERSION atomically.')
     parser.add_argument('--build', action='store_true', help='Run checks, build .wotmod + .zip, verify & checksum.')
     parser.add_argument('--regen-guides', action='store_true', help='Regenerate menu guide PNGs before --build.')

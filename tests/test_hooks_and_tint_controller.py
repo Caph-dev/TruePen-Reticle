@@ -43,19 +43,65 @@ class _FakeTransform(object):
         self.write_count += 1
 
 
+class _FakeGraphics(object):
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.ops = []
+        self.clear_count = 0
+
+    def clear(self):
+        if self.fail:
+            raise RuntimeError('graphics.clear failed')
+        self.clear_count += 1
+        self.ops = []
+
+    def lineStyle(self, thickness=0.0, color=0, alpha=0.0):
+        if self.fail:
+            raise RuntimeError('graphics.lineStyle failed')
+        self.ops.append(('lineStyle', thickness, color, alpha))
+
+    def beginFill(self, color, alpha=1.0):
+        if self.fail:
+            raise RuntimeError('graphics.beginFill failed')
+        self.ops.append(('beginFill', color, alpha))
+
+    def endFill(self):
+        self.ops.append(('endFill',))
+
+    def drawRect(self, x, y, w, h):
+        self.ops.append(('drawRect', x, y, w, h))
+
+    def drawCircle(self, x, y, r):
+        self.ops.append(('drawCircle', x, y, r))
+
+    def moveTo(self, x, y):
+        self.ops.append(('moveTo', x, y))
+
+    def lineTo(self, x, y):
+        self.ops.append(('lineTo', x, y))
+
+
+class _FakeTagChild(object):
+    def __init__(self):
+        self.visible = True
+
+
 class _FakeGunTag(object):
-    def __init__(self, fail_write=False):
+    def __init__(self, fail_write=False, with_graphics=False, fail_graphics=False):
         self.transform = _FakeTransform(fail_write=fail_write)
+        if with_graphics:
+            self.graphics = _FakeGraphics(fail=fail_graphics)
+            self.tag = _FakeTagChild()
 
 
 class _FakeMarkerMC(object):
-    def __init__(self, fail_write=False):
-        self.gunTag = _FakeGunTag(fail_write=fail_write)
+    def __init__(self, fail_write=False, with_graphics=False, fail_graphics=False):
+        self.gunTag = _FakeGunTag(fail_write=fail_write, with_graphics=with_graphics, fail_graphics=fail_graphics)
 
 
 class _FakeFlashObject(object):
-    def __init__(self, fail_write=False):
-        self.arcadeGunMarker = _FakeMarkerMC(fail_write=fail_write)
+    def __init__(self, fail_write=False, with_graphics=False, fail_graphics=False):
+        self.arcadeGunMarker = _FakeMarkerMC(fail_write=fail_write, with_graphics=with_graphics, fail_graphics=fail_graphics)
 
 
 class _FakeGunMarkerComponent(object):
@@ -75,8 +121,8 @@ class _FakeGunMarkers(object):
 
 
 class _FakeContainer(object):
-    def __init__(self, fail_write=False):
-        self.flashObject = _FakeFlashObject(fail_write=fail_write)
+    def __init__(self, fail_write=False, with_graphics=False, fail_graphics=False):
+        self.flashObject = _FakeFlashObject(fail_write=fail_write, with_graphics=with_graphics, fail_graphics=fail_graphics)
         self._CrosshairPanelContainer__gunMarkers = _FakeGunMarkers('arcadeGunMarker')
         self.color_calls = []
 
@@ -299,6 +345,31 @@ class HooksAndTintControllerTests(unittest.TestCase):
         self.assertAlmostEqual(ct_off.blueMultiplier, 1.0)
         self.assertEqual(container.color_calls[-1], ('arcadeGunMarker', 'orange'))
 
+    def test_disabled_shots_bypass_sampling_until_reenabled(self):
+        mod, shot_cls, plugin_cls = self._load_with_fakes()
+        container = _FakeContainer()
+        plugin = plugin_cls(container)
+        marker = {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}
+        update = plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged
+        update(1, marker, None)
+        previous = mod._LAST_SAMPLE
+        mod.SETTINGS['enabled'] = False
+        mod.apply_runtime_settings()
+        sample_class = mod.ShotProbabilitySample
+        mod.ShotProbabilitySample = lambda: self.fail('disabled shot allocated a sample')
+        update(1, marker, None)
+        self.assertEqual(container.color_calls[-1], ('arcadeGunMarker', 'orange'))
+        self.assertEqual(shot_cls.getShotResult(marker), shot_cls.getShotResult._caphhh_tpr_original(shot_cls, marker))
+        self.assertIsNone(mod._LAST_SAMPLE)
+        self.assertFalse(mod._LAST_SAMPLE_BY_MARKER)
+        mod.ShotProbabilitySample = sample_class
+        mod.SETTINGS['enabled'] = True
+        mod.apply_runtime_settings()
+        update(1, marker, None)
+        self.assertIsNotNone(mod._LAST_SAMPLE)
+        self.assertIsNot(mod._LAST_SAMPLE, previous)
+        self.assertTrue(mod.TINT_CONTROLLER.is_custom_active(container, 1))
+
     def test_position_keys_ignored_in_settings_callback(self):
         mod, _shot_cls, _plugin_cls = self._load_with_fakes()
         mod.SETTINGS['offset_x_arcade'] = 0.12
@@ -330,6 +401,104 @@ class HooksAndTintControllerTests(unittest.TestCase):
         plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'none'}, None)
         ct_off = container.flashObject.arcadeGunMarker.gunTag.transform._ct
         self.assertAlmostEqual(ct_off.alphaMultiplier, 0.85, places=3)
+
+    def test_vector_reticle_all_styles_idle_modern_he_and_cleanup(self):
+        mod, _shot_cls, plugin_cls = self._load_with_fakes()
+        self.assertEqual(mod.DEFAULT_SETTINGS['reticle_style'], 'vector_cross')
+        mod.SETTINGS['color_palette'] = 'high_contrast'
+        mod.SETTINGS['alpha_by_tier'] = True
+
+        container = _FakeContainer(with_graphics=True)
+        plugin = plugin_cls(container)
+        gun_tag = container.flashObject.arcadeGunMarker.gunTag
+
+        # 1. Off-target battle start draws crisp vector crosshair in idle color & hides vanilla bitmap tag
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'none'}, None)
+        self.assertFalse(gun_tag.tag.visible)
+        self.assertTrue(mod.TINT_CONTROLLER._vector_supported)
+        fills = [op for op in gun_tag.graphics.ops if op[0] == 'beginFill']
+        self.assertIn(('beginFill', 0x000000, 0.92), fills)
+        self.assertIn(('beginFill', mod.rgb_to_uint(mod._NAMED_COLOR_RGB['white']), 1.0), fills)
+
+        # 2. Aiming at 300mm (92.3% -> high_contrast tier5 Mint 0x00F5A0) draws exact RGB without touching ColorTransform
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertEqual(container.color_calls, [])
+        fills = [op for op in gun_tag.graphics.ops if op[0] == 'beginFill']
+        self.assertIn(('beginFill', 0x00F5A0, 1.0), fills)
+        self.assertAlmostEqual(gun_tag.transform._ct.redMultiplier, 1.0)
+
+        # 3. Simulated gunTag.setType() recreating tag child gets re-hidden on next tick
+        gun_tag.tag = _FakeTagChild()
+        self.assertTrue(gun_tag.tag.visible)
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertFalse(gun_tag.tag.visible)
+
+        # 4. Modern HE keeps vanilla 3-state color (LITTLE_PIERCED=3 -> 'orange') on the same vector shape
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'modern_he', 'he_result': 3}, None)
+        fills_he = [op for op in gun_tag.graphics.ops if op[0] == 'beginFill']
+        self.assertIn(('beginFill', mod.rgb_to_uint(mod._NATIVE_FRAME_RGB['orange']), 1.0), fills_he)
+
+        # 5. Exercise all remaining vector styles cleanly
+        for style, expected_op in (
+            ('vector_cross_gap', 'drawCircle'),
+            ('vector_dot', 'drawCircle'),
+            ('vector_circle', 'lineStyle'),
+            ('vector_chevron', 'lineTo'),
+        ):
+            mod.SETTINGS['reticle_style'] = style
+            mod.TINT_CONTROLLER.clear_cache()
+            plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 380.0, 'full_pp': 340.0}, None)
+            op_names = [op[0] for op in gun_tag.graphics.ops]
+            self.assertIn(expected_op, op_names, 'Missing %s for %s' % (expected_op, style))
+            self.assertFalse(gun_tag.tag.visible)
+
+        # 6. Switching to vanilla compatibility mode clears graphics & restores vanilla tag visibility
+        mod.SETTINGS['reticle_style'] = 'vanilla'
+        mod.TINT_CONTROLLER.clear_cache()
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertTrue(gun_tag.tag.visible)
+        self.assertEqual(gun_tag.graphics.ops, [])
+        self.assertEqual(container.color_calls[-1], ('arcadeGunMarker', 'pink'))
+
+        # 7. Re-enable vector mode, then disable mod -> clears vector graphics & restores vanilla
+        mod.SETTINGS['reticle_style'] = 'vector_cross'
+        mod.TINT_CONTROLLER.clear_cache()
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertFalse(gun_tag.tag.visible)
+        mod.SETTINGS['enabled'] = False
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertTrue(gun_tag.tag.visible)
+        self.assertEqual(gun_tag.graphics.ops, [])
+
+    def test_vector_graphics_failure_falls_back_to_improved_vanilla_tint(self):
+        mod, _shot_cls, plugin_cls = self._load_with_fakes()
+        mod.SETTINGS['reticle_style'] = 'vector_cross'
+        mod.SETTINGS['color_palette'] = 'high_contrast'
+        container = _FakeContainer(with_graphics=True, fail_graphics=True)
+        plugin = plugin_cls(container)
+        gun_tag = container.flashObject.arcadeGunMarker.gunTag
+
+        plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged(1, {'mode': 'main', 'armor': 300.0, 'full_pp': 340.0}, None)
+        self.assertIs(mod.TINT_CONTROLLER._vector_supported, False)
+        self.assertTrue(gun_tag.tag.visible)
+        self.assertEqual(container.color_calls[-1], ('arcadeGunMarker', 'pink'))
+
+    def test_improved_vanilla_tint_selects_hue_matched_frame_for_x_noob_55(self):
+        mod, _shot_cls, _plugin_cls = self._load_with_fakes()
+        # X_noob_55 (tagType=3): pink frame has saturated magenta border (113, 7, 125).
+        # Improved vanilla tint must avoid blue/red border halos on green/lime/mint/yellow.
+        frame_lime, _ = mod.compute_vanilla_tint((156, 255, 26), gun_tag_type=3)
+        frame_mint, _ = mod.compute_vanilla_tint((0, 245, 160), gun_tag_type=3)
+        frame_yellow, _ = mod.compute_vanilla_tint((255, 230, 0), gun_tag_type=3)
+        frame_mag, _ = mod.compute_vanilla_tint((214, 40, 114), gun_tag_type=3)
+        self.assertEqual(frame_lime, 'green')
+        self.assertEqual(frame_mint, 'purple')
+        self.assertEqual(frame_yellow, 'yellow')
+        self.assertEqual(frame_mag, 'pink')
+
+        # Dot_colored_59 (tagType=6) keeps calibrated 'pink' frame
+        frame_dot, _ = mod.compute_vanilla_tint((24, 255, 64), gun_tag_type=6)
+        self.assertEqual(frame_dot, 'pink')
 
 
 if __name__ == '__main__':

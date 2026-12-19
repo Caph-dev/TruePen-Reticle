@@ -147,6 +147,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertIn('column3', tpl)
         self.assertIn('column4', tpl)
         self.assertEqual(tpl['column1'][0]['type'], 'Image')
+        self.assertEqual(tpl['column1'][0]['height'], 216)
         self.assertEqual(tpl['column1'][0]['source'], 'coui://gui/gameface/mods/caphhhTpr/preview.png')
         self.assertEqual(tpl['column1'][1]['varName'], 'preview_demo')
 
@@ -157,11 +158,20 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertEqual(len(fake_model.payloads), 1)
         first = fake_model.payloads[0]
         self.assertEqual(first['lang'], 'zh_cn')
+        self.assertEqual(first['reticleStyle'], 'vector_cross')
+        self.assertTrue(first['reticleStyleLabel'])
+        self.assertEqual(first['reticleThickness'], 2)
+        self.assertTrue(first['reticleOutline'])
+        self.assertEqual(len(first['reticleIdleColor']), 3)
         self.assertEqual(len(first['tier5Colors']), 5)
         self.assertFalse(first['showText'])
 
         # Live settings change streams updated draft immediately
         api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {
+            'reticle_style': 3,  # 'vector_circle'
+            'reticle_size': 1.4,
+            'reticle_thickness': 3,
+            'reticle_outline': False,
             'show_probability_text': True,
             'indicator_style': 3,  # 'percent_dots'
             'alpha_by_tier': True,
@@ -169,14 +179,21 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         })
         self.assertEqual(len(fake_model.payloads), 2)
         second = fake_model.payloads[-1]
+        self.assertEqual(second['reticleStyle'], 'vector_circle')
+        self.assertAlmostEqual(second['reticleSize'], 1.4)
+        self.assertEqual(second['reticleThickness'], 3)
+        self.assertFalse(second['reticleOutline'])
         self.assertTrue(second['showText'])
         self.assertEqual(second['indicatorStyle'], 'percent_dots')
         self.assertTrue(second['alphaByTier'])
         self.assertEqual(second['tierHigh'], 85)
 
-        # Clicking preset button updates status note on preview
-        btn_cb(mod.MOD_ID, 'quick_presets', None, 'preset_hc')
-        self.assertEqual(fake_model.payloads[-1]['status'], '已更新预览')
+        # Clicking 4-cutoff preset updates status note, live draft thresholds & tierNames immediately
+        btn_cb(mod.MOD_ID, 'tier5_presets', None, 'aggressive')
+        agg = fake_model.payloads[-1]
+        self.assertEqual(agg['status'], '已更新预览')
+        self.assertEqual((agg['tierHigh'], agg['tierGood'], agg['tierMid'], agg['tierLow']), (80, 55, 30, 10))
+        self.assertEqual(len(agg['tierNames']), 5)
 
         # Closing window clears draft/model cleanly
         api.onWindowClosed.fire()

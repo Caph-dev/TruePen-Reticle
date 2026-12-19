@@ -128,6 +128,21 @@ class AslainMenuAndI18nTests(unittest.TestCase):
 
         tabs = set(c.get('tab') for c in (tpl['column1'] + tpl['column2']))
         self.assertEqual(tabs, set(['准星配色', '概率阈值', '自定义 5 档色', '指示器/文字', '方案图鉴']))
+        reticle_by_var = dict((c.get('varName'), c) for c in (tpl['column1'] + tpl['column2']) if c.get('tab') == '准星配色' and c.get('varName'))
+        self.assertIn('reticle_style', reticle_by_var)
+        self.assertEqual(reticle_by_var['reticle_style']['value'], 0)
+        for vkey in ('reticle_size', 'reticle_thickness', 'reticle_outline', 'reticle_idle_color'):
+            self.assertEqual(reticle_by_var[vkey]['masterVarName'], 'reticle_style')
+            self.assertEqual(reticle_by_var[vkey]['masterValue'], [0, 1, 2, 3, 4])
+            self.assertIs(reticle_by_var[vkey]['gateHides'], True)
+        threshold_items = [c for c in (tpl['column1'] + tpl['column2']) if c.get('tab') == '概率阈值']
+        self.assertTrue(all(c.get('masterVarName') == 'color_mode' and c.get('gateHides') is True for c in threshold_items))
+        by_var = dict((c.get('varName'), c) for c in threshold_items if c.get('varName'))
+        self.assertEqual(by_var['tier_high']['masterValue'], [0, 2])
+        self.assertEqual(by_var['tier5_presets']['masterValue'], [0, 2])
+        self.assertEqual(by_var['green_threshold']['masterValue'], 1)
+        self.assertEqual(by_var['tier3_presets']['masterValue'], 1)
+        self.assertEqual(len([c for c in tpl['column2'] if c.get('tab') == '概率阈值']), 0)
         guide_imgs = [c for c in (tpl['column1'] + tpl['column2']) if c.get('type') == 'Image']
         self.assertEqual(len(guide_imgs), 3)
         self.assertEqual(
@@ -139,14 +154,10 @@ class AslainMenuAndI18nTests(unittest.TestCase):
             ]),
         )
 
-        # Clicking 5-tier preset pushes draft values via setControlValue (with option indices)
-        btn_cb(mod.MOD_ID, 'quick_presets', None, 'preset_tiers5')
-        updated = dict((k, v) for _, k, v in api.control_updates)
-        self.assertEqual(updated['color_mode'], mod._find_option_index(mod.COLOR_MODE_OPTIONS, 'tiers_5'))
-        self.assertEqual(updated['tier_high'], 90)
-        self.assertEqual(updated['tier_low'], 10)
+        # Ensure removed quick_presets row is absent
+        self.assertNotIn('quick_presets', [c.get('varName') for c in (tpl['column1'] + tpl['column2'])])
 
-        # Clicking 5-tier conservative playstyle preset
+        # Clicking 5-tier conservative preset
         api.control_updates[:] = []
         btn_cb(mod.MOD_ID, 'tier5_presets', None, 'conservative')
         updated_5 = dict((k, v) for _, k, v in api.control_updates)

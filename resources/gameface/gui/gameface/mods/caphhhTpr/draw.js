@@ -192,18 +192,111 @@
         return txt;
     }
 
-    function drawHudText(ctx, text, cx, cy, fontSize, colorHex, alpha, shadow) {
+    function tokenizeHudText(text) {
+        var tokens = [];
+        var buf = '';
+        for (var i = 0; i < text.length; i++) {
+            var ch = text.charAt(i);
+            if (ch === '●' || ch === '○' || ch === '✓' || ch === '⊘') {
+                if (buf) {
+                    tokens.push({ type: 'text', val: buf });
+                    buf = '';
+                }
+                if (ch === '●') tokens.push({ type: 'dot_full' });
+                else if (ch === '○') tokens.push({ type: 'dot_empty' });
+                else if (ch === '✓') tokens.push({ type: 'check' });
+                else tokens.push({ type: 'ricochet' });
+            } else {
+                buf += ch;
+            }
+        }
+        if (buf) tokens.push({ type: 'text', val: buf });
+        return tokens;
+    }
+
+    function tokenWidth(ctx, tok, size) {
+        if (tok.type === 'text') return Math.ceil(ctx.measureText(tok.val).width);
+        if (tok.type === 'dot_full' || tok.type === 'dot_empty') return size * 0.72;
+        if (tok.type === 'check') return size * 0.78;
+        if (tok.type === 'ricochet') return size * 0.90;
+        return 0;
+    }
+
+    function drawVectorGlyph(ctx, type, gx, gy, size, colorHex, outlineW) {
+        var r;
+        if (type === 'dot_full') {
+            r = Math.max(2.5, size * 0.27);
+            ctx.beginPath();
+            ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.fillStyle = colorHex || '#FFFFFF';
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.2, outlineW * 0.55);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.stroke();
+        } else if (type === 'dot_empty') {
+            r = Math.max(2.3, size * 0.25);
+            ctx.beginPath();
+            ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.lineWidth = Math.max(2.6, size * 0.20);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.stroke();
+            ctx.lineWidth = Math.max(1.2, size * 0.10);
+            ctx.strokeStyle = 'rgba(220, 228, 238, 0.55)';
+            ctx.stroke();
+        } else if (type === 'check') {
+            var cw = size * 0.30;
+            var ch = size * 0.26;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(gx - cw, gy + ch * 0.1);
+            ctx.lineTo(gx - cw * 0.2, gy + ch);
+            ctx.lineTo(gx + cw, gy - ch);
+            ctx.lineWidth = Math.max(3.6, outlineW * 1.1);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.stroke();
+            ctx.lineWidth = Math.max(2.0, size * 0.16);
+            ctx.strokeStyle = colorHex || '#FFFFFF';
+            ctx.stroke();
+        } else if (type === 'ricochet') {
+            r = Math.max(4.0, size * 0.33);
+            var d = r * 0.72;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.moveTo(gx - d, gy + d);
+            ctx.lineTo(gx + d, gy - d);
+            ctx.lineWidth = Math.max(3.4, outlineW * 1.0);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.stroke();
+            ctx.lineWidth = Math.max(1.8, size * 0.13);
+            ctx.strokeStyle = colorHex || '#FFFFFF';
+            ctx.stroke();
+        }
+    }
+
+    function drawHudText(ctx, text, cx, cy, fontSize, colorHex, alpha, shadow, align) {
         if (!text) return null;
         var size = clamp(Number(fontSize) || 16, 10, 48);
+        var outlineW = Math.max(2.5, size * 0.16);
         ctx.save();
-        ctx.font = '700 ' + size + 'px "CaphTprSans", "Warhelios", sans-serif';
-        ctx.textAlign = 'center';
+        ctx.font = '700 ' + size + 'px "CaphTprSans", "CaphTprZh", "Warhelios", sans-serif';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.globalAlpha = clamp(alpha === undefined ? 0.95 : alpha, 0.05, 1.0);
 
-        var metrics = ctx.measureText(text);
-        var textW = Math.max(24, Math.ceil(metrics.width));
+        var tokens = tokenizeHudText(text);
+        var totalW = 0;
+        var widths = [];
+        for (var i = 0; i < tokens.length; i++) {
+            var tw = tokenWidth(ctx, tokens[i], size);
+            widths.push(tw);
+            totalW += tw;
+        }
+        var textW = Math.max(20, Math.ceil(totalW));
         var textH = Math.ceil(size * 1.25);
+        var startX = (align === 'right') ? (cx - totalW) : (cx - totalW * 0.5);
+        var centerX = startX + totalW * 0.5;
 
         if (shadow) {
             ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
@@ -211,21 +304,32 @@
             ctx.shadowOffsetX = 1;
             ctx.shadowOffsetY = 1;
         }
-        ctx.lineWidth = Math.max(2.5, size * 0.16);
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
-        ctx.strokeText(text, cx, cy);
 
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = colorHex || '#FFFFFF';
-        ctx.fillText(text, cx, cy);
+        var cursorX = startX;
+        for (var j = 0; j < tokens.length; j++) {
+            var tok = tokens[j];
+            var w = widths[j];
+            if (tok.type === 'text') {
+                ctx.lineWidth = outlineW;
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+                ctx.strokeText(tok.val, cursorX, cy);
+                ctx.shadowColor = 'transparent';
+                ctx.fillStyle = colorHex || '#FFFFFF';
+                ctx.fillText(tok.val, cursorX, cy);
+            } else {
+                ctx.shadowColor = 'transparent';
+                drawVectorGlyph(ctx, tok.type, cursorX + w * 0.5, cy, size, colorHex, outlineW);
+            }
+            cursorX += w;
+        }
         ctx.restore();
 
         var padX = 10, padY = 6;
         return {
-            left: Math.floor(cx - textW * 0.5 - padX),
+            left: Math.floor(centerX - textW * 0.5 - padX),
             top: Math.floor(cy - textH * 0.5 - padY),
-            right: Math.ceil(cx + textW * 0.5 + padX),
+            right: Math.ceil(centerX + textW * 0.5 + padX),
             bottom: Math.ceil(cy + textH * 0.5 + padY)
         };
     }
@@ -244,53 +348,372 @@
         if (onBounds && box) onBounds(box);
     }
 
-    // Aslain Mod Menu live 380x180 bell-curve + reticle + indicator preview
+    // Manual dashed vertical line (Coherent Gameface Canvas 2D does not support setLineDash)
+    function drawDashedVLine(ctx, x, y0, y1, dashLen, gapLen) {
+        var rx = Math.round(x) + 0.5;
+        ctx.beginPath();
+        for (var y = y0; y < y1; y += dashLen + gapLen) {
+            ctx.moveTo(rx, y);
+            ctx.lineTo(rx, Math.min(y1, y + dashLen));
+        }
+        ctx.stroke();
+    }
+
+    function tierLabelText(evLabel, cfg, isZh) {
+        var names = (cfg.tierNames && cfg.tierNames.length === 5)
+            ? cfg.tierNames
+            : (isZh ? ['极低', '偏低', '五五开', '高概率', '稳穿'] : ['Very Low', 'Low', 'Coin Flip', 'High', 'Very High']);
+        if (evLabel === 'zero') return cfg.zeroLabel || (isZh ? '0%/跳弹' : '0% / Ricochet');
+        if (evLabel === 'tier5' || evLabel === 'green') return names[4];
+        if (evLabel === 'tier4') return names[3];
+        if (evLabel === 'tier3' || evLabel === 'yellow') return names[2];
+        if (evLabel === 'tier2') return names[1];
+        return names[0];
+    }
+
+    function shortLabel(text, maxLen) {
+        if (!text) return '';
+        var s = String(text);
+        var p = s.indexOf('（');
+        if (p > 0) s = s.slice(0, p);
+        var p2 = s.indexOf('(');
+        if (p2 > 0) s = s.slice(0, p2);
+        s = s.replace(/\s+$/, '');
+        return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
+    }
+
+    function drawPreviewReticle(ctx, cx, cy, style, size, thick, outline, colorHex, alpha) {
+        var sc = clamp(Number(size) || 1.0, 0.6, 2.0);
+        var t = clamp(Math.round(Number(thick) || 2), 1, 4);
+        var useOutline = (outline === undefined) ? true : !!outline;
+        var op = 1.0;
+
+        ctx.save();
+        ctx.globalAlpha = clamp(alpha === undefined ? 1.0 : alpha, 0.1, 1.0);
+        if (style === 'vector_cross') {
+            var arm = Math.max(8, Math.min(28, Math.round(14 * sc)));
+            var ht = t * 0.5;
+            if (useOutline) {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(cx - ht - op, cy - arm - op, t + op * 2, arm * 2 + op * 2);
+                ctx.fillRect(cx - arm - op, cy - ht - op, arm * 2 + op * 2, t + op * 2);
+            }
+            ctx.fillStyle = colorHex;
+            ctx.fillRect(cx - ht, cy - arm, t, arm * 2);
+            ctx.fillRect(cx - arm, cy - ht, arm * 2, t);
+        } else if (style === 'vector_cross_gap') {
+            var armG = Math.max(9, Math.min(28, Math.round(15 * sc)));
+            var gap = Math.max(3, Math.round(4 * sc));
+            var seg = Math.max(4, armG - gap);
+            var htG = t * 0.5;
+            var dotG = Math.max(1.2, t * 0.65);
+            if (useOutline) {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(cx - htG - op, cy - armG - op, t + op * 2, seg + op * 2);
+                ctx.fillRect(cx - htG - op, cy + gap - op, t + op * 2, seg + op * 2);
+                ctx.fillRect(cx - armG - op, cy - htG - op, seg + op * 2, t + op * 2);
+                ctx.fillRect(cx + gap - op, cy - htG - op, seg + op * 2, t + op * 2);
+                ctx.beginPath();
+                ctx.arc(cx, cy, dotG + op, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = colorHex;
+            ctx.fillRect(cx - htG, cy - armG, t, seg);
+            ctx.fillRect(cx - htG, cy + gap, t, seg);
+            ctx.fillRect(cx - armG, cy - htG, seg, t);
+            ctx.fillRect(cx + gap, cy - htG, seg, t);
+            ctx.beginPath();
+            ctx.arc(cx, cy, dotG, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (style === 'vector_dot') {
+            var dotR = Math.max(2.2, Math.min(11, (2.2 + t * 0.65) * sc));
+            if (useOutline) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, dotR + op, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+            ctx.fillStyle = colorHex;
+            ctx.fill();
+        } else if (style === 'vector_circle') {
+            var ringR = Math.max(6, Math.min(20, Math.round(9 * sc)));
+            var ringW = Math.max(1.5, t);
+            var dotC = Math.max(1.5, t * 0.75);
+            if (useOutline) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = ringW + op * 2;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, cy, dotC + op, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = ringW;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, dotC, 0, Math.PI * 2);
+            ctx.fillStyle = colorHex;
+            ctx.fill();
+        } else if (style === 'vector_chevron') {
+            var chW = Math.max(7, Math.min(22, Math.round(11 * sc)));
+            var chH = Math.max(6, Math.min(20, Math.round(10 * sc)));
+            var chStroke = Math.max(1.8, t);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - chW, cy + chH);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx + chW, cy + chH);
+            if (useOutline) {
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = chStroke + op * 2;
+                ctx.stroke();
+            }
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = chStroke;
+            ctx.stroke();
+        } else {
+            // Vanilla compatibility preview (classic WoT A-chevron + center dot)
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4.5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - 12, cy + 9);
+            ctx.lineTo(cx, cy - 6);
+            ctx.lineTo(cx + 12, cy + 9);
+            ctx.stroke();
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy + 2, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = colorHex;
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // Aslain Mod Menu live 380x216 in-battle reticle + indicator + 3σ bell-curve preview
     function presentMenuPreview(canvas, cfg, phase) {
         var ctx = canvas.getContext('2d');
         if (!ctx) return;
         var W = canvas.width;
         var H = canvas.height;
+        var isZh = (cfg.lang === 'zh_cn');
         ctx.clearRect(0, 0, W, H);
 
-        // Dark sleek card background
+        // Outer sleek card background
         var bg = ctx.createLinearGradient(0, 0, 0, H);
-        bg.addColorStop(0, '#141920');
-        bg.addColorStop(1, '#0c1015');
+        bg.addColorStop(0, '#141a22');
+        bg.addColorStop(1, '#0b0f14');
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, W, H);
         ctx.strokeStyle = 'rgba(255,255,255,0.10)';
         ctx.lineWidth = 1;
         ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
 
-        // Bell curve plot box
-        var left = 16, right = W - 16, top = 48, bottom = H - 34;
+        // Current demo sample along cycle:
+        //   0.00..0.82: sweeps 122%..78% armor (low -> coin flip -> high -> sure pen)
+        //   0.82..0.91: forced ricochet / 0%
+        //   0.91..1.00: off-target idle state (shows reticleIdleColor)
+        var isIdle = phase > 0.91;
+        var isRicochet = !isIdle && (phase > 0.82);
+        var curRatio = (isRicochet || isIdle) ? 125.0 : (122.0 - (phase / 0.82) * 44.0);
+        var curArmor = Math.round(340.0 * curRatio / 100.0);
+        var curProb = (isRicochet || isIdle) ? 0.0 : penetrationProb(curRatio, 0.25);
+        var curEv = evaluateSample(curProb, isRicochet, cfg);
+        var idleRgb = (cfg.reticleIdleColor && cfg.reticleIdleColor.length === 3) ? cfg.reticleIdleColor : [245, 248, 255];
+        var idleHex = rgbToHex(idleRgb);
+        var curHex = isIdle ? idleHex : rgbToHex(curEv.rgb);
+        var retAlpha = isIdle ? 1.0 : curEv.alphaMul;
+        var pctInt = Math.round(curProb * 100);
+
+        // =====================================================================
+        // 1. Top-Left: Live In-Battle Reticle & Indicator Viewport (176 x 112)
+        // =====================================================================
+        var vpX = 10, vpY = 9, vpW = 176, vpH = 112;
+        var vpGrad = ctx.createRadialGradient(vpX + vpW * 0.5, vpY + 46, 6, vpX + vpW * 0.5, vpY + 46, 86);
+        vpGrad.addColorStop(0, '#1c2530');
+        vpGrad.addColorStop(1, '#090d12');
+        ctx.fillStyle = vpGrad;
+        ctx.fillRect(vpX, vpY, vpW, vpH);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(vpX + 0.5, vpY + 0.5, vpW - 1, vpH - 1);
+
+        var retCx = vpX + Math.round(vpW * 0.5);
+        var retCy = vpY + 44;
+
+        // Subtle sniper scope reference hairlines
+        ctx.strokeStyle = 'rgba(200, 220, 240, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(vpX + 12, retCy + 0.5);
+        ctx.lineTo(vpX + vpW - 12, retCy + 0.5);
+        ctx.moveTo(retCx + 0.5, vpY + 8);
+        ctx.lineTo(retCx + 0.5, vpY + 80);
+        ctx.stroke();
+
+        // Tactical dispersion aiming circle
+        ctx.beginPath();
+        ctx.arc(retCx, retCy, 32, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(132, 214, 118, 0.52)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Live 1:1 scale reticle at center of aiming circle
+        var retStyle = cfg.reticleStyle || 'vector_cross';
+        drawPreviewReticle(
+            ctx, retCx, retCy,
+            retStyle, cfg.reticleSize, cfg.reticleThickness, cfg.reticleOutline,
+            curHex, retAlpha
+        );
+
+        // Live indicator (5-dots / percent / symbols) directly beneath aiming circle
+        var indCy = vpY + 95;
+        var hudTxt = formatIndicatorText(pctInt, curArmor, isRicochet, curEv.label, cfg);
+        var indAlpha = clamp((Number(cfg.textAlpha) || 0.95) * curEv.alphaMul, 0.12, 1.0);
+        var maxVpFont = (cfg.showArmor && cfg.indicatorStyle === 'percent_dots') ? 11 : (cfg.showArmor ? 13 : 17);
+        var vpFont = clamp(Number(cfg.fontSize) || 16, 11, maxVpFont);
+        if (isIdle) {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '600 10px "CaphTprSans", "CaphTprZh", sans-serif';
+            ctx.fillStyle = 'rgba(180, 196, 216, 0.62)';
+            ctx.fillText(isZh ? '未瞄准敌车（空闲态）' : 'Off Target (Idle)', retCx, indCy);
+        } else if (cfg.showText) {
+            drawHudText(ctx, hudTxt, retCx, indCy, vpFont, curHex, indAlpha, cfg.textShadow, 'center');
+        } else {
+            // Show subtle ghost preview of indicator style even when HUD toggle is OFF
+            drawHudText(ctx, hudTxt, retCx, indCy - 4, Math.min(vpFont, 13), curHex, 0.28, false, 'center');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '600 9px "CaphTprSans", "CaphTprZh", sans-serif';
+            ctx.fillStyle = 'rgba(165, 180, 200, 0.58)';
+            ctx.fillText(isZh ? '指示器未开启' : 'Indicator Off', retCx, vpY + vpH - 7);
+        }
+
+        // =====================================================================
+        // 2. Top-Right: Live Telemetry & Reticle Spec Readout
+        // =====================================================================
+        var infoX = vpX + vpW + 10;
+        var infoW = W - infoX - 10;
+
+        // Big probability / state headline + tier badge
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        var bigTxt = isIdle ? (isZh ? '空闲' : 'IDLE') : (isRicochet ? '0%' : (pctInt + '%'));
+        ctx.font = '700 20px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.fillStyle = curHex;
+        ctx.fillText(bigTxt, infoX, vpY + 15);
+        var bigW = Math.ceil(ctx.measureText(bigTxt).width);
+
+        var badgeTxt = isIdle ? (isZh ? '未指敌车' : 'Off Target') : tierLabelText(curEv.label, cfg, isZh);
+        ctx.font = '600 10px "CaphTprSans", "CaphTprZh", sans-serif';
+        var badgeW = Math.min(infoW - bigW - 8, Math.ceil(ctx.measureText(badgeTxt).width) + 12);
+        var badgeX = infoX + bigW + 8;
+        ctx.fillStyle = isIdle ? 'rgba(255,255,255,0.08)' : rgbCss(curEv.rgb, 0.18);
+        ctx.fillRect(badgeX, vpY + 6, badgeW, 17);
+        ctx.strokeStyle = isIdle ? 'rgba(255,255,255,0.22)' : rgbCss(curEv.rgb, 0.55);
+        ctx.lineWidth = 1;
+        ctx.strokeRect(badgeX + 0.5, vpY + 6.5, badgeW - 1, 16);
+        ctx.fillStyle = curHex;
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeTxt, badgeX + badgeW * 0.5, vpY + 15);
+
+        // Armor vs Penetration line
+        ctx.textAlign = 'left';
+        ctx.font = '600 11px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.fillStyle = 'rgba(222, 232, 244, 0.90)';
+        var armorLine = isIdle
+            ? (isZh ? '空闲态显示自定义空闲色' : 'Idle state uses idle color')
+            : (isRicochet
+                ? (isZh ? '340 穿 · 强制跳弹 / 0%' : '340 pen · Ricochet / 0%')
+                : (isZh ? ('340 穿 vs ' + curArmor + ' 等效') : ('340 pen vs ' + curArmor + 'mm')));
+        ctx.fillText(armorLine, infoX, vpY + 37);
+
+        // Subtle divider
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(infoX, vpY + 48, infoW, 1);
+
+        // Reticle style + specs
+        ctx.font = '600 11px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.fillStyle = 'rgba(232, 240, 250, 0.92)';
+        var styleName = shortLabel(cfg.reticleStyleLabel || retStyle, isZh ? 14 : 24);
+        ctx.fillText(styleName, infoX, vpY + 61);
+
+        ctx.font = '400 10px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.fillStyle = 'rgba(176, 192, 212, 0.82)';
+        var specLine;
+        if (retStyle === 'vanilla') {
+            specLine = isZh ? '原版兼容 · 多底帧防偏色' : 'Vanilla Compat · Multi-Frame';
+        } else {
+            var szTxt = (Number(cfg.reticleSize) || 1.0).toFixed(1) + 'x';
+            var thTxt = Math.round(Number(cfg.reticleThickness) || 2) + 'px';
+            var olTxt = (cfg.reticleOutline === false) ? (isZh ? '无描边' : 'No Outline') : (isZh ? '纯黑描边' : 'Black Outline');
+            specLine = szTxt + ' · ' + thTxt + ' · ' + olTxt;
+        }
+        ctx.fillText(specLine, infoX, vpY + 77);
+
+        // Mode label + idle color swatch
+        ctx.fillStyle = 'rgba(158, 174, 196, 0.78)';
+        ctx.fillText(shortLabel(cfg.modeLabel || cfg.mode, isZh ? 14 : 24), infoX, vpY + 93);
+
+        // Idle swatch pill at bottom of info panel
+        ctx.fillStyle = idleHex;
+        ctx.fillRect(infoX, vpY + 103, 9, 9);
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(infoX + 0.5, vpY + 103.5, 8, 8);
+        ctx.fillStyle = 'rgba(165, 180, 198, 0.78)';
+        ctx.font = '400 10px "CaphTprSans", "CaphTprZh", sans-serif';
+        var indStateTxt = cfg.showText
+            ? (isZh ? '空闲色 · 指示器已开' : 'Idle · HUD On')
+            : (isZh ? '空闲色 · 指示器已关' : 'Idle · HUD Off');
+        ctx.fillText(indStateTxt, infoX + 14, vpY + 108);
+
+        // =====================================================================
+        // 3. Bottom: Compact 3σ Normal Distribution Bell Curve
+        // =====================================================================
+        var left = 16, right = W - 16, top = 132, bottom = H - 28;
         var plotW = right - left;
         var plotH = bottom - top;
         var sigma = 8.25; // +/-25% -> 75%..125%
 
-        // Draw filled bell curve columns colored by live settings
         for (var px = 0; px < plotW; px++) {
-            var ratio = 75.0 + (px / Math.max(1, plotW - 1)) * 50.0;
+            var ratio = 125.0 - (px / Math.max(1, plotW - 1)) * 50.0;
             var z = (ratio - 100.0) / sigma;
             var density = Math.exp(-0.5 * z * z);
             var prob = penetrationProb(ratio, 0.25);
             var ev = evaluateSample(prob, false, cfg);
             var colH = Math.max(1, Math.round(density * plotH));
-            ctx.fillStyle = rgbCss(ev.rgb, 0.72 * ev.alphaMul);
+            ctx.fillStyle = rgbCss(ev.rgb, 0.74 * ev.alphaMul);
             ctx.fillRect(left + px, bottom - colH, 1.5, colH);
         }
 
-        // Crisp white top bell curve outline
+        // Crisp white bell curve outline
         ctx.beginPath();
         for (var i = 0; i <= plotW; i += 2) {
-            var r2 = 75.0 + (i / plotW) * 50.0;
+            var r2 = 125.0 - (i / plotW) * 50.0;
             var z2 = (r2 - 100.0) / sigma;
             var y2 = bottom - Math.exp(-0.5 * z2 * z2) * plotH;
             if (i === 0) ctx.moveTo(left + i, y2);
             else ctx.lineTo(left + i, y2);
         }
         ctx.strokeStyle = 'rgba(240, 246, 255, 0.85)';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
 
         // Axis baseline
@@ -301,120 +724,56 @@
         ctx.lineTo(right, bottom + 0.5);
         ctx.stroke();
 
-        // Vanilla minPP (87.5%) and maxPP (112.5%) dashed lines
-        ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        var xMinPP = left + ((87.5 - 75.0) / 50.0) * plotW;
-        var xMaxPP = left + ((112.5 - 75.0) / 50.0) * plotW;
+        // Vanilla 6.5% / 50% / 93.5% dashed reference lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        var xMinProb = left + ((125.0 - 112.5) / 50.0) * plotW;
         var xMean = left + 0.5 * plotW;
-        [xMinPP, xMean, xMaxPP].forEach(function (vx) {
-            ctx.beginPath();
-            ctx.moveTo(Math.round(vx) + 0.5, top + 4);
-            ctx.lineTo(Math.round(vx) + 0.5, bottom);
-            ctx.stroke();
-        });
-        ctx.restore();
+        var xMaxProb = left + ((125.0 - 87.5) / 50.0) * plotW;
+        drawDashedVLine(ctx, xMinProb, top + 2, bottom, 3, 3);
+        drawDashedVLine(ctx, xMean, top + 2, bottom, 3, 3);
+        drawDashedVLine(ctx, xMaxProb, top + 2, bottom, 3, 3);
 
-        // Axis ticks
-        ctx.fillStyle = 'rgba(195, 208, 224, 0.78)';
-        ctx.font = '600 10px "CaphTprSans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText('75%', left + 10, bottom + 4);
-        ctx.fillText('87.5%', xMinPP, bottom + 4);
-        ctx.fillText('100%', xMean, bottom + 4);
-        ctx.fillText('112.5%', xMaxPP, bottom + 4);
-        ctx.fillText('125%', right - 12, bottom + 4);
-
-        // Current demo sample along curve (0..0.86 sweeps 78%..122%; 0.86..1.00 ricochet 0%)
-        var isRicochet = phase > 0.86;
-        var curRatio = isRicochet ? 125.0 : (78.0 + (phase / 0.86) * 44.0);
-        var curArmor = Math.round(340.0 * curRatio / 100.0);
-        var curProb = isRicochet ? 0.0 : penetrationProb(curRatio, 0.25);
-        var curEv = evaluateSample(curProb, isRicochet, cfg);
-        var curHex = rgbToHex(curEv.rgb);
-
-        // Sweep cursor line & marker dot
-        if (!isRicochet) {
-            var cx = left + ((curRatio - 75.0) / 50.0) * plotW;
+        // Sweep cursor on curve
+        if (!isRicochet && !isIdle) {
+            var cx = left + ((125.0 - curRatio) / 50.0) * plotW;
             var cz = (curRatio - 100.0) / sigma;
             var cy = bottom - Math.exp(-0.5 * cz * cz) * plotH;
             ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
             ctx.moveTo(cx, top);
             ctx.lineTo(cx, bottom);
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 4.0, 0, Math.PI * 2);
             ctx.fillStyle = curHex;
             ctx.fill();
             ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.4;
             ctx.stroke();
         }
 
-        // Top-left reticle icon (A-chevron + center dot with alpha_by_tier applied!)
-        var retX = 32, retY = 23;
-        ctx.save();
-        ctx.globalAlpha = curEv.alphaMul;
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 4.5;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(retX - 11, retY + 7);
-        ctx.lineTo(retX, retY - 6);
-        ctx.lineTo(retX + 11, retY + 7);
-        ctx.stroke();
-        ctx.strokeStyle = curHex;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(retX, retY + 1, 3.2, 0, Math.PI * 2);
-        ctx.fillStyle = curHex;
-        ctx.fill();
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-
-        // Demo headline + mode subline
-        var pctInt = Math.round(curProb * 100);
-        var isZh = (cfg.lang === 'zh_cn');
-        var headline = isRicochet
-            ? (isZh ? '340 穿 · 强制跳弹 / 0%' : '340 pen · Ricochet / 0%')
-            : (isZh ? ('340 穿 vs ' + curArmor + ' 等效 → ' + pctInt + '%') : ('340 pen vs ' + curArmor + 'mm → ' + pctInt + '%'));
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.font = '700 13px "CaphTprSans", sans-serif';
-        ctx.fillStyle = curHex;
-        ctx.fillText(headline, 54, 17);
-
-        ctx.font = '400 11px "CaphTprSans", sans-serif';
-        ctx.fillStyle = 'rgba(205, 215, 228, 0.78)';
-        ctx.fillText(cfg.modeLabel || cfg.mode, 54, 33);
-
-        // Live optional indicator preview badge on top-right when showText is enabled
-        if (cfg.showText) {
-            var hudTxt = formatIndicatorText(pctInt, curArmor, isRicochet, curEv.label, cfg);
-            var previewFont = clamp(Number(cfg.fontSize) || 16, 12, 20);
-            var effAlpha = clamp((Number(cfg.textAlpha) || 0.95) * curEv.alphaMul, 0.1, 1.0);
-            drawHudText(ctx, hudTxt, W - 64, 24, previewFont, curHex, effAlpha, cfg.textShadow);
-        }
+        // Axis ticks
+        ctx.fillStyle = 'rgba(195, 208, 224, 0.78)';
+        ctx.font = '600 9px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('0%', left + 10, bottom + 3);
+        ctx.fillText('6.5%', xMinProb, bottom + 3);
+        ctx.fillText('50%', xMean, bottom + 3);
+        ctx.fillText('93.5%', xMaxProb, bottom + 3);
+        ctx.fillText('100%', right - 12, bottom + 3);
 
         // Bottom caption
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.font = '400 10px "CaphTprSans", sans-serif';
-        ctx.fillStyle = 'rgba(165, 180, 198, 0.75)';
+        ctx.font = '400 9px "CaphTprSans", "CaphTprZh", sans-serif';
+        ctx.fillStyle = 'rgba(165, 180, 198, 0.72)';
         var foot = isZh
-            ? '虚线区间 87.5%~112.5% 原版全亮黄（6.5%~93.5%）'
-            : 'Dashed 87.5%-112.5% is all yellow in vanilla (6.5%-93.5%)';
-        ctx.fillText(foot, W * 0.5, H - 3);
+            ? '虚线区间 6.5%~93.5%（等效 112.5%~87.5%）原版全亮黄'
+            : 'Dashed 6.5%-93.5% (112.5%-87.5% armor) is all yellow in vanilla';
+        ctx.fillText(foot, W * 0.5, H - 2);
     }
 
     root.CaphTprHud = {

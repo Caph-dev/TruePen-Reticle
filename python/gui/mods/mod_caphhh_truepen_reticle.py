@@ -166,7 +166,7 @@ _LOCALIZATION = {
         'tab_text': 'Indicator / Text',
         'tab_guide': 'Scheme Guide',
         'guide_palettes_label': 'All 10 Built-in Palettes',
-        'guide_thresholds_label': '5-Tier Playstyle Threshold Presets',
+        'guide_thresholds_label': '4-Cutoff Presets (5 Color Bands)',
         'guide_modes_label': '3 Core Coloring Modes',
         'preview_label': 'Live Preview (3σ Distribution)',
         'preview_demo': 'Loop sweep animation',
@@ -179,26 +179,32 @@ _LOCALIZATION = {
         'color_mode_tip': '5-Tier Discrete (recommended default): 5 clear action bands. 3-Tier: classic R/Y/G with custom cutoffs. Native Frames: built-in SWF frames only. Gradient: legacy continuous RGB.',
         'color_palette': 'Color palette',
         'color_palette_tip': 'Auto follows the in-game Colorblind Mode setting.',
+        'reticle_style': 'Reticle style',
+        'reticle_style_tip': 'Vector modes draw a razor-sharp 0-latency reticle directly inside GunMarker.gunTag with exact RGB and pure black outline (no color shift). Choose Vanilla Compatibility to keep game/custom SWF shapes.',
+        'reticle_size': 'Reticle size',
+        'reticle_size_tip': 'Scale factor for the built-in vector reticle.',
+        'reticle_thickness': 'Line thickness',
+        'reticle_thickness_tip': 'Stroke thickness in pixels for the built-in vector reticle (2px is symmetric and sharpest).',
+        'reticle_outline': 'Pure black outline',
+        'reticle_outline_tip': 'Draws a crisp 1px black outline around the vector reticle for high visibility on bright terrain.',
+        'reticle_idle_color': 'Idle color (off target)',
+        'reticle_idle_color_tip': 'Vector reticle color when not aiming at an enemy tank.',
         'distinct_zero_color': 'Distinct color for 0% / forced ricochet / crit-only',
         'distinct_zero_color_tip': 'Highlights guaranteed non-damaging hits (0% pen, auto-ricochet, or external module only) in a separate color.',
         'alpha_by_tier': 'Dual-code opacity by tier (low prob dimmer)',
         'alpha_by_tier_tip': 'Slightly dims low-probability tiers while keeping high-probability tiers crisp and opaque.',
-        'presets_label': 'Quick presets',
-        'preset_tiers5': 'Balanced 5T',
-        'preset_hc': 'High Contrast',
-        'preset_dim': 'Dim Noise',
-        'preset_cb': 'Colorblind',
         'reset_defaults': 'Reset all settings to defaults',
         'reset_defaults_btn': 'Reset Defaults',
         'info_mechanics': 'Vanilla yellow spans 6.5%-93.5% pen chance (sigma = 8.25%). Modern HE is untouched.',
         'tier5_section': '5-Tier & Built-in Multi-Frame cutoffs',
-        'tier5_presets': '5-Tier playstyle presets',
-        'tier5_preset_balanced': 'Balanced',
-        'tier5_preset_conservative': 'Safe (Slow Reload)',
-        'tier5_preset_aggressive': 'Aggressive (Fast)',
-        'tier5_preset_vanilla': 'Vanilla Split',
+        'tier5_presets': '4-cutoff presets',
+        'tier5_preset_balanced': '90/65/35/10',
+        'tier5_preset_conservative': '95/75/45/15',
+        'tier5_preset_aggressive': '80/55/30/10',
+        'tier5_preset_vanilla': '93/70/35/7',
         'tier3_section': '3-Tier custom cutoffs',
         'tier3_presets': '3-Tier quick cutoffs',
+        'gradient_threshold_hint': 'Continuous gradient interpolates smoothly across the color ramp; discrete cutoffs are not used.',
         'tier_high': 'Very High >=',
         'tier_good': 'High >=',
         'tier_mid': 'Coin Flip >=',
@@ -224,7 +230,7 @@ _LOCALIZATION = {
         'show_probability_text': 'Show indicator near reticle',
         'show_probability_text_tip': 'Off by default for a clean reticle-only experience. Supports Ctrl + Left Drag.',
         'indicator_style': 'Indicator style',
-        'indicator_style_tip': 'Percent (92%), 5-dot bar (●●●●○), tactical symbols (✓✓ / ✓ / ? / × / —), or Percent + Dots.',
+        'indicator_style_tip': 'Percent (92%), 5-dot energy bar, tactical symbols (double-check / check / ? / × / —), or Percent + Dots.',
         'show_armor_details': 'Include effective armor / pen (e.g. 92% 300/340)',
         'text_font_size': 'Indicator size',
         'text_alpha': 'Indicator opacity',
@@ -249,9 +255,15 @@ _LOCALIZATION = {
         'opt_ibm_cvd': 'CVD IBM High-Sat (Indigo -> Magenta -> Orange -> Blue)',
         'opt_cividis': 'CVD Cividis (Dark Navy -> Gray -> Gold, Mono-Lum)',
         'opt_percent': 'Percent (92%)',
-        'opt_dots': '5-Dot Energy Bar (●●●●○)',
-        'opt_symbols': 'Tactical Symbols (✓✓ / ✓ / ? / × / —)',
-        'opt_percent_dots': 'Percent + Dots (92% ●●●●●)',
+        'opt_dots': '5-Dot Energy Bar (5 circles)',
+        'opt_symbols': 'Tactical Symbols (check / ? / × / —)',
+        'opt_percent_dots': 'Percent + 5-Dot Bar',
+        'opt_vector_cross': 'HD Vector Crosshair (Recommended)',
+        'opt_vector_cross_gap': 'Tactical Hollow Crosshair (Gap + Dot)',
+        'opt_vector_dot': 'Precision Center Dot',
+        'opt_vector_circle': 'Tactical Circle + Dot',
+        'opt_vector_chevron': 'A-Shape Chevron',
+        'opt_vanilla': 'Vanilla Reticle (Improved Tint Compat)',
         'col_preset': 'Use Palette Default',
         'col_emerald': 'Emerald Green',
         'col_cyan_green': 'Mint / Cyan-Green',
@@ -276,7 +288,7 @@ _LOCALIZATION = {
         'tab_text': '指示器/文字',
         'tab_guide': '方案图鉴',
         'guide_palettes_label': '10 套内置配色速览',
-        'guide_thresholds_label': '5 档打法阈值预设对比',
+        'guide_thresholds_label': '4 档分界阈值预设对比（5 色阶）',
         'guide_modes_label': '三大变色模式对比',
         'preview_label': '实时预览（3σ 正态分布与准星）',
         'preview_demo': '循环扫描演示',
@@ -289,26 +301,32 @@ _LOCALIZATION = {
         'color_mode_tip': '5 档离散色阶（推荐默认）：5 个清晰行动信号；3 档：红黄绿自定义分界；原版多色帧：无滤镜 SWF 内置帧；连续渐变：旧版/进阶平滑 RGB。',
         'color_palette': '配色方案',
         'color_palette_tip': '选择“自动”时跟随游戏内色盲模式开关。',
+        'reticle_style': '准星造型',
+        'reticle_style_tip': '自绘矢量模式在原生炮口节点内 0 延迟绘制高精度准星，100% 真彩无偏色且带纯黑描边；如需保留原版特殊造型或第三方准星包，可选「原版准星兼容」。',
+        'reticle_size': '准星大小',
+        'reticle_size_tip': '调整自绘矢量准星的整体缩放比例。',
+        'reticle_thickness': '线条粗细',
+        'reticle_thickness_tip': '自绘矢量准星线宽（2px 对称最锐利，不发虚）。',
+        'reticle_outline': '纯黑清晰描边',
+        'reticle_outline_tip': '为矢量准星绘制 1px 纯黑描边，雪地/亮背景下依然清晰可见。',
+        'reticle_idle_color': '未瞄准敌车时颜色',
+        'reticle_idle_color_tip': '矢量准星在空闲状态（未指敌方坦克）下的显示颜色。',
         'distinct_zero_color': '0% / 强制跳弹 / 仅坏模块单独高亮',
         'distinct_zero_color_tip': '开启后，强制跳弹、0% 击穿率和只击穿不掉血外部模块会用独立颜色与极低概率区分。',
         'alpha_by_tier': '颜色 + 透明度双编码（低概率略暗淡）',
         'alpha_by_tier_tip': '开启后，极低/偏低档位略微半透明降噪，高概率与稳穿档保持 100% 高亮清晰。',
-        'presets_label': '一键预设',
-        'preset_tiers5': '均衡 5 档',
-        'preset_hc': '高辨识度',
-        'preset_dim': '亮度降噪',
-        'preset_cb': '色盲增强',
         'reset_defaults': '恢复默认设置',
         'reset_defaults_btn': '恢复全部默认',
         'info_mechanics': '原版黄准星覆盖 6.5%~93.5% 击穿率（σ=8.25%）。现代 HE 保持原版逻辑不变。',
         'tier5_section': '5 档色阶 / 原版内置多色帧分界线',
-        'tier5_presets': '5 档打法预设',
-        'tier5_preset_balanced': '均衡',
-        'tier5_preset_conservative': '稳健(长装填)',
-        'tier5_preset_aggressive': '激进(速射)',
-        'tier5_preset_vanilla': '原版增强',
+        'tier5_presets': '4 档分界预设',
+        'tier5_preset_balanced': '90/65/35/10',
+        'tier5_preset_conservative': '95/75/45/15',
+        'tier5_preset_aggressive': '80/55/30/10',
+        'tier5_preset_vanilla': '93/70/35/7',
         'tier3_section': '3 档自定义分界线',
         'tier3_presets': '3 档常用分界预设',
+        'gradient_threshold_hint': '连续真彩渐变按色带平滑插值，无需设置离散分界阈值。',
         'tier_high': '稳穿 >=',
         'tier_good': '高概率 >=',
         'tier_mid': '五五开 >=',
@@ -334,7 +352,7 @@ _LOCALIZATION = {
         'show_probability_text': '在准星旁显示击穿指示器（默认关）',
         'show_probability_text_tip': '默认关闭以保持纯净准星；开启后支持 Ctrl+左键拖动位置。',
         'indicator_style': '指示器样式',
-        'indicator_style_tip': '百分比（92%）、5 格能量点（●●●●○）、战术符号（✓✓/✓/?/×/—）或 百分比+能量点。',
+        'indicator_style_tip': '百分比（92%）、5 格能量点（圆点）、战术符号（对勾 / ? / × / — / 跳弹）或 百分比 + 能量点。',
         'show_armor_details': '百分比附带等效装甲/穿深（如 92% 300/340）',
         'text_font_size': '指示器字号',
         'text_alpha': '指示器不透明度',
@@ -348,20 +366,26 @@ _LOCALIZATION = {
         'opt_tiers_3': '3 档自定义阈值',
         'opt_native_frames': '原版内置多色帧（无滤镜）',
         'opt_gradient': '连续真彩渐变（旧版/进阶）',
-        'opt_standard': '标准配色（红 → 橙 → 黄 → 绿）',
-        'opt_high_contrast': '高辨识度（紫红 → 红 → 明黄 → 翠青）',
-        'opt_dim_noise': '亮度降噪（暗红 → 明黄 → 亮翠青）',
+        'opt_standard': '标准配色（红 -> 橙 -> 黄 -> 绿）',
+        'opt_high_contrast': '高辨识度（紫红 -> 红 -> 明黄 -> 翠青）',
+        'opt_dim_noise': '亮度降噪（暗红 -> 明黄 -> 亮翠青）',
         'opt_vanilla_split': '原版盲区细分（细分 6.5%–93.5% 黄区）',
-        'opt_colorblind': '色盲增强（紫 → 粉 → 黄 → 青蓝）',
-        'opt_wargaming_cb': '原版色盲（紫 → 粉 → 明黄）',
-        'opt_reticle_red_blue': '色盲全能 · 增强红蓝（红 → 橘 → 明黄 → 蓝）',
-        'opt_okabe_ito': '色盲标准 · Okabe-Ito（朱红 → 橙 → 黄 → 蓝）',
-        'opt_ibm_cvd': '色盲醒目 · IBM（靛紫 → 洋红 → 亮橙 → 亮蓝）',
-        'opt_cividis': '色盲金标准 · Cividis（藏蓝 → 灰 → 明黄）',
+        'opt_colorblind': '色盲增强（紫 -> 粉 -> 黄 -> 青蓝）',
+        'opt_wargaming_cb': '原版色盲（紫 -> 粉 -> 明黄）',
+        'opt_reticle_red_blue': '色盲全能 · 增强红蓝（红 -> 橘 -> 明黄 -> 蓝）',
+        'opt_okabe_ito': '色盲标准 · Okabe-Ito（朱红 -> 橙 -> 黄 -> 蓝）',
+        'opt_ibm_cvd': '色盲醒目 · IBM（靛紫 -> 洋红 -> 亮橙 -> 亮蓝）',
+        'opt_cividis': '色盲金标准 · Cividis（藏蓝 -> 灰 -> 明黄）',
         'opt_percent': '百分比（92%）',
-        'opt_dots': '5 格能量点（●●●●○）',
-        'opt_symbols': '战术符号（✓✓ / ✓ / ? / × / —）',
-        'opt_percent_dots': '百分比 + 能量点（92% ●●●●●）',
+        'opt_dots': '5 格能量点（圆点）',
+        'opt_symbols': '战术符号（对勾 / ? / × / —）',
+        'opt_percent_dots': '百分比 + 5 格能量点',
+        'opt_vector_cross': '高清矢量十字线（推荐默认）',
+        'opt_vector_cross_gap': '战术中空十字（中心留空 + 小点）',
+        'opt_vector_dot': '精准中心点',
+        'opt_vector_circle': '战术圆圈 + 中心点',
+        'opt_vector_chevron': 'A 字型战术箭头',
+        'opt_vanilla': '原版准星染色（优化兼容模式）',
         'col_preset': '跟随当前配色预设',
         'col_emerald': '翠绿',
         'col_cyan_green': '翠青绿',
@@ -481,6 +505,28 @@ COLOR_PALETTE_OPTIONS = (
     'wargaming_cb',
 )
 INDICATOR_STYLE_OPTIONS = ('percent', 'dots', 'symbols', 'percent_dots')
+RETICLE_STYLE_OPTIONS = (
+    'vector_cross',
+    'vector_cross_gap',
+    'vector_dot',
+    'vector_circle',
+    'vector_chevron',
+    'vanilla',
+)
+VECTOR_RETICLE_STYLES = (
+    'vector_cross',
+    'vector_cross_gap',
+    'vector_dot',
+    'vector_circle',
+    'vector_chevron',
+)
+RETICLE_IDLE_COLOR_OPTIONS = (
+    'white',
+    'cyan',
+    'emerald',
+    'yellow',
+    'slate',
+)
 NAMED_COLOR_OPTIONS = (
     'preset',
     'emerald',
@@ -516,6 +562,11 @@ POSITION_SETTING_KEYS = (
 DEFAULT_SETTINGS = {
     'enabled': True,
     'language': 'auto',
+    'reticle_style': 'vector_cross',
+    'reticle_size': 1.0,
+    'reticle_thickness': 2,
+    'reticle_outline': True,
+    'reticle_idle_color': 'white',
     'color_mode': 'tiers_5',
     'color_palette': 'auto',
     'distinct_zero_color': False,
@@ -550,6 +601,8 @@ DEFAULT_SETTINGS = {
 
 SETTING_OPTIONS = {
     'language': _LANGUAGE_CODES,
+    'reticle_style': RETICLE_STYLE_OPTIONS,
+    'reticle_idle_color': RETICLE_IDLE_COLOR_OPTIONS,
     'color_mode': COLOR_MODE_OPTIONS,
     'color_palette': COLOR_PALETTE_OPTIONS,
     'indicator_style': INDICATOR_STYLE_OPTIONS,
@@ -621,10 +674,19 @@ def sanitize_settings(raw):
     source = raw if isinstance(raw, dict) else {}
     cleaned = copy.deepcopy(DEFAULT_SETTINGS)
 
-    for key in ('enabled', 'distinct_zero_color', 'alpha_by_tier', 'custom_tier_colors',
+    for key in ('enabled', 'reticle_outline', 'distinct_zero_color', 'alpha_by_tier', 'custom_tier_colors',
                 'show_probability_text', 'show_armor_details', 'text_shadow',
                 'disable_dragging', 'preview_demo', 'debug_logging'):
         cleaned[key] = _to_bool(source.get(key, cleaned[key]), cleaned[key])
+
+    ret_style = source.get('reticle_style', cleaned['reticle_style'])
+    cleaned['reticle_style'] = ret_style if ret_style in RETICLE_STYLE_OPTIONS else DEFAULT_SETTINGS['reticle_style']
+
+    cleaned['reticle_size'] = round(_clamp(_to_float(source.get('reticle_size', cleaned['reticle_size']), cleaned['reticle_size']), 0.6, 2.0), 1)
+    cleaned['reticle_thickness'] = int(_clamp(_to_int(source.get('reticle_thickness', cleaned['reticle_thickness']), cleaned['reticle_thickness']), 1, 4))
+
+    idle_col = source.get('reticle_idle_color', cleaned['reticle_idle_color'])
+    cleaned['reticle_idle_color'] = idle_col if idle_col in RETICLE_IDLE_COLOR_OPTIONS else DEFAULT_SETTINGS['reticle_idle_color']
 
     lang = source.get('language', cleaned['language'])
     if isinstance(lang, INTEGER_TYPES) and not isinstance(lang, bool):
@@ -1333,8 +1395,18 @@ def rgb_to_hex(rgb):
     return '#%02X%02X%02X' % (int(rgb[0]), int(rgb[1]), int(rgb[2]))
 
 
+def rgb_to_uint(rgb):
+    return ((int(_clamp(rgb[0], 0, 255)) & 0xFF) << 16) | ((int(_clamp(rgb[1], 0, 255)) & 0xFF) << 8) | (int(_clamp(rgb[2], 0, 255)) & 0xFF)
+
+
+def get_idle_reticle_rgb(settings=None):
+    cfg = settings if settings is not None else SETTINGS
+    key = cfg.get('reticle_idle_color', 'white')
+    return _NAMED_COLOR_RGB.get(key, _NAMED_COLOR_RGB['white'])
+
+
 # =============================================================================
-# Scaleform GunMarker.gunTag True-RGB Tinting Controller
+# Scaleform GunMarker.gunTag Vector Renderer & Calibrated Vanilla Tinting
 # =============================================================================
 
 # Calibrated peak RGB of the 'pink' frame inside crosshairControls.swf for each
@@ -1353,6 +1425,25 @@ _PINK_FRAME_BASE_RGB = {
 }
 _DEFAULT_PINK_BASE_RGB = (242.0, 195.0, 248.0)
 
+# Calibrated (core_rgb, outline_rgb) of all built-in frames for gunTag styles
+# whose 'pink' frame has a strongly colored magenta border (X_noob_55 & A_noob_52).
+# Selecting the optimal base frame eliminates blue/red border halos in vanilla mode.
+_CALIBRATED_VANILLA_FRAMES = {
+    3: (
+        ('pink', (250.0, 175.0, 255.0), (113.0, 7.0, 125.0)),
+        ('green', (128.0, 255.0, 26.0), (5.0, 46.0, 1.0)),
+        ('yellow', (244.0, 193.0, 40.0), (38.0, 28.0, 0.0)),
+        ('purple', (109.0, 95.0, 255.0), (49.0, 35.0, 71.0)),
+        ('red', (255.0, 12.0, 0.0), (36.0, 0.0, 0.0)),
+    ),
+    0: (
+        ('pink', (252.0, 207.0, 255.0), (143.0, 75.0, 149.0)),
+        ('green', (74.0, 221.0, 0.0), (39.0, 103.0, 0.0)),
+        ('yellow', (255.0, 215.0, 1.0), (125.0, 96.0, 0.0)),
+        ('purple', (168.0, 169.0, 255.0), (82.0, 88.0, 165.0)),
+    ),
+}
+
 
 def compute_pink_color_multipliers(target_rgb, gun_tag_type=None):
     """
@@ -1367,29 +1458,224 @@ def compute_pink_color_multipliers(target_rgb, gun_tag_type=None):
     return (r_mul, g_mul, b_mul)
 
 
+def compute_vanilla_tint(target_rgb, gun_tag_type=None):
+    """
+    Choose the optimal built-in SWF base frame and (r_mul, g_mul, b_mul) for
+    vanilla compatibility mode. For styles whose 'pink' frame carries a heavily
+    colored border (e.g. X_noob_55), chooses a hue-matched base frame so green,
+    lime, yellow, and mint reticles do not inherit blue/magenta border halos.
+    """
+    candidates = _CALIBRATED_VANILLA_FRAMES.get(gun_tag_type)
+    if not candidates:
+        return 'pink', compute_pink_color_multipliers(target_rgb, gun_tag_type)
+
+    tr = float(target_rgb[0])
+    tg = float(target_rgb[1])
+    tb = float(target_rgb[2])
+    best_score = None
+    best_result = ('pink', compute_pink_color_multipliers(target_rgb, gun_tag_type))
+
+    for frame_name, core_rgb, bdr_rgb in candidates:
+        muls = []
+        core_err = 0.0
+        out_bdr = []
+        for idx, tgt in enumerate((tr, tg, tb)):
+            base = core_rgb[idx]
+            if base <= 1.0:
+                mul = 0.0
+            else:
+                mul = _clamp(tgt / base, 0.0, 1.85)
+            muls.append(mul)
+            achieved = min(255.0, base * mul)
+            core_err += abs(achieved - tgt)
+            out_bdr.append(min(255.0, bdr_rgb[idx] * mul))
+
+        # Penalize bright wrong-hue borders (e.g. bright blue border on green/mint,
+        # or bright red border on yellow/lime) while keeping core accuracy primary.
+        bdr_penalty = 0.0
+        if tg > tb + 20.0 and out_bdr[2] > out_bdr[1] + 15.0:
+            bdr_penalty += (out_bdr[2] - out_bdr[1]) * 1.6
+        if tg > 140.0 and tr > 140.0 and out_bdr[0] > out_bdr[1] + 40.0:
+            bdr_penalty += (out_bdr[0] - out_bdr[1]) * 0.7
+        if tg > tr + 40.0 and out_bdr[0] > out_bdr[1] + 20.0:
+            bdr_penalty += (out_bdr[0] - out_bdr[1]) * 1.4
+
+        score = core_err + bdr_penalty
+        if best_score is None or score < best_score:
+            best_score = score
+            best_result = (frame_name, (muls[0], muls[1], muls[2]))
+
+    return best_result
+
+
+def _draw_vector_reticle(graphics, style, rgb, alpha_mul=1.0, size=1.0, thickness=2, outline=True):
+    """
+    Draw a crisp, pixel-symmetric vector reticle directly into GunMarkerTag.graphics.
+    Coordinates are centered at (0, 0) in gunTag's native Scaleform space.
+    """
+    color_int = rgb_to_uint(rgb)
+    alpha = float(_clamp(alpha_mul, 0.1, 1.0))
+    outline_alpha = float(_clamp(0.92 * alpha, 0.15, 0.95))
+    sc = float(_clamp(size, 0.6, 2.0))
+    thick = int(_clamp(round(float(thickness)), 1, 4))
+    half_t = thick * 0.5
+    op = 1.0
+
+    graphics.clear()
+    graphics.lineStyle(0.0, 0, 0.0)
+
+    if style == 'vector_cross':
+        arm = float(int(round(14.0 * sc)))
+        if outline:
+            graphics.beginFill(0x000000, outline_alpha)
+            graphics.drawRect(-half_t - op, -arm - op, thick + 2.0 * op, 2.0 * arm + 2.0 * op)
+            graphics.drawRect(-arm - op, -half_t - op, 2.0 * arm + 2.0 * op, thick + 2.0 * op)
+            graphics.endFill()
+        graphics.beginFill(color_int, alpha)
+        graphics.drawRect(-half_t, -arm, float(thick), 2.0 * arm)
+        graphics.drawRect(-arm, -half_t, 2.0 * arm, float(thick))
+        graphics.endFill()
+        return True
+
+    if style == 'vector_cross_gap':
+        arm = float(int(round(15.0 * sc)))
+        gap = float(int(round(4.0 * sc)))
+        seg = max(4.0, arm - gap)
+        dot_r = max(1.2, thick * 0.65)
+        if outline:
+            graphics.beginFill(0x000000, outline_alpha)
+            graphics.drawRect(-half_t - op, -arm - op, thick + 2.0 * op, seg + 2.0 * op)
+            graphics.drawRect(-half_t - op, gap - op, thick + 2.0 * op, seg + 2.0 * op)
+            graphics.drawRect(-arm - op, -half_t - op, seg + 2.0 * op, thick + 2.0 * op)
+            graphics.drawRect(gap - op, -half_t - op, seg + 2.0 * op, thick + 2.0 * op)
+            graphics.drawCircle(0.0, 0.0, dot_r + op)
+            graphics.endFill()
+        graphics.beginFill(color_int, alpha)
+        graphics.drawRect(-half_t, -arm, float(thick), seg)
+        graphics.drawRect(-half_t, gap, float(thick), seg)
+        graphics.drawRect(-arm, -half_t, seg, float(thick))
+        graphics.drawRect(gap, -half_t, seg, float(thick))
+        graphics.drawCircle(0.0, 0.0, dot_r)
+        graphics.endFill()
+        return True
+
+    if style == 'vector_dot':
+        rad = max(2.2, (2.2 + thick * 0.65) * sc)
+        if outline:
+            graphics.beginFill(0x000000, outline_alpha)
+            graphics.drawCircle(0.0, 0.0, rad + op)
+            graphics.endFill()
+        graphics.beginFill(color_int, alpha)
+        graphics.drawCircle(0.0, 0.0, rad)
+        graphics.endFill()
+        return True
+
+    if style == 'vector_circle':
+        ring_r = float(int(round(9.0 * sc)))
+        ring_w = max(1.5, float(thick))
+        dot_r = max(1.5, thick * 0.75)
+        if outline:
+            graphics.lineStyle(ring_w + 2.0 * op, 0x000000, outline_alpha)
+            graphics.drawCircle(0.0, 0.0, ring_r)
+            graphics.lineStyle(0.0, 0, 0.0)
+            graphics.beginFill(0x000000, outline_alpha)
+            graphics.drawCircle(0.0, 0.0, dot_r + op)
+            graphics.endFill()
+        graphics.lineStyle(ring_w, color_int, alpha)
+        graphics.drawCircle(0.0, 0.0, ring_r)
+        graphics.lineStyle(0.0, 0, 0.0)
+        graphics.beginFill(color_int, alpha)
+        graphics.drawCircle(0.0, 0.0, dot_r)
+        graphics.endFill()
+        return True
+
+    if style == 'vector_chevron':
+        half_w = float(int(round(11.0 * sc)))
+        leg_h = float(int(round(10.0 * sc)))
+        stroke_w = max(1.8, float(thick))
+        if outline:
+            graphics.lineStyle(stroke_w + 2.0 * op, 0x000000, outline_alpha)
+            graphics.moveTo(-half_w, leg_h)
+            graphics.lineTo(0.0, 0.0)
+            graphics.lineTo(half_w, leg_h)
+        graphics.lineStyle(stroke_w, color_int, alpha)
+        graphics.moveTo(-half_w, leg_h)
+        graphics.lineTo(0.0, 0.0)
+        graphics.lineTo(half_w, leg_h)
+        graphics.lineStyle(0.0, 0, 0.0)
+        return True
+
+    return False
+
+
 class _GunMarkerTintController(object):
     """
-    Controls gun marker color on CrosshairPanelContainer:
-      - Primary: sets base frame to 'pink' and applies calibrated ColorTransform
-        to GunMarker.gunTag for arbitrary RGB (gradient / 5-tier / 3-tier).
-      - Fallback: automatically falls back to built-in multi-frame names
-        ('green', 'yellow', 'orange', 'red', 'purple', 'pink') if Scaleform
-        ColorTransform is unavailable or user selects 'native_frames'.
+    Controls gun marker visuals on CrosshairPanelContainer:
+      - Vector Mode (default): hides vanilla gunTag.tag bitmap and draws a crisp,
+        zero-latency vector reticle directly into GunMarkerTag.graphics with exact
+        RGB and pure black outline.
+      - Vanilla Compatibility Mode: selects an optimal calibrated SWF base frame
+        and applies ColorTransform to GunMarker.gunTag for arbitrary RGB.
+      - Automatic Fallback: gracefully degrades vector -> vanilla tint -> built-in
+        multi-frame names ('green', 'yellow', 'orange', 'red', 'purple', 'pink').
     """
 
     def __init__(self):
-        self._tint_supported = None  # None = untested, True = works, False = fallback
+        self._vector_supported = None  # None = untested, True = works, False = fallback
+        self._logged_vector_fallback = False
+        self._tint_supported = None    # None = untested, True = works, False = fallback
         self._logged_fallback = False
-        # State keyed by (id(container), marker_name) -> dict(frame=..., rgb=..., alpha=..., base_alpha=..., custom=...)
+        # State keyed by (id(container), marker_name) -> dict(...)
         self._marker_state = {}
 
     def reset(self):
         self._marker_state.clear()
+        self._vector_supported = None
+        self._logged_vector_fallback = False
         self._tint_supported = None
         self._logged_fallback = False
 
     def clear_cache(self):
-        self._marker_state.clear()
+        # Invalidate cached draw signatures so next tick re-applies updated settings,
+        # while preserving ownership flags ('vector', 'tinted', 'base_alpha') so
+        # switching vector <-> vanilla mid-battle cleans up properly.
+        for state in self._marker_state.values():
+            if isinstance(state, dict):
+                state['rgb'] = None
+                state['frame'] = None
+                state['vector_sig'] = None
+
+    def is_vector_mode_requested(self, settings=None):
+        cfg = settings if settings is not None else SETTINGS
+        return (cfg.get('reticle_style', 'vector_cross') in VECTOR_RETICLE_STYLES) and (self._vector_supported is not False)
+
+    @staticmethod
+    def _resolve_gun_tag_child(gun_tag):
+        if gun_tag is None:
+            return None
+        child = getattr(gun_tag, 'tag', None)
+        if child is None and hasattr(gun_tag, 'getChildByName'):
+            try:
+                child = gun_tag.getChildByName('tag')
+            except Exception:
+                child = None
+        return child
+
+    def _clear_vector_on_gun_tag(self, gun_tag):
+        if gun_tag is None:
+            return
+        try:
+            graphics = getattr(gun_tag, 'graphics', None)
+            if graphics is not None and hasattr(graphics, 'clear'):
+                graphics.clear()
+        except Exception:
+            pass
+        try:
+            child = self._resolve_gun_tag_child(gun_tag)
+            if child is not None:
+                child.visible = True
+        except Exception:
+            pass
 
     def reset_container_tints(self, container):
         if container is None:
@@ -1399,12 +1685,15 @@ class _GunMarkerTintController(object):
         for (stored_cid, marker_name), state in list(self._marker_state.items()):
             if stored_cid != cid:
                 continue
-            if state and state.get('tinted'):
+            if state and (state.get('tinted') or state.get('vector')):
                 try:
                     gun_tag = self._resolve_gun_tag(container, marker_name)
                     if gun_tag is not None:
-                        base_alpha = state.get('base_alpha')
-                        self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=base_alpha)
+                        if state.get('vector'):
+                            self._clear_vector_on_gun_tag(gun_tag)
+                        if state.get('tinted'):
+                            base_alpha = state.get('base_alpha')
+                            self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=base_alpha)
                 except Exception:
                     pass
             self._marker_state.pop((stored_cid, marker_name), None)
@@ -1513,7 +1802,7 @@ class _GunMarkerTintController(object):
         if not marker_name:
             return False
         state = self._marker_state.get((id(container), marker_name))
-        return bool(state and state.get('custom'))
+        return bool(state and (state.get('custom') or state.get('vector')))
 
     def restore_vanilla(self, container, marker_type, vanilla_color_name):
         marker_name = self._get_active_marker_name(container, marker_type)
@@ -1522,13 +1811,15 @@ class _GunMarkerTintController(object):
         key = (id(container), marker_name)
         state = self._marker_state.get(key)
 
-        # Reset ColorTransform back to identity if we had applied a custom tint
-        if state and state.get('tinted'):
+        if state and (state.get('tinted') or state.get('vector')):
             try:
                 gun_tag = self._resolve_gun_tag(container, marker_name)
                 if gun_tag is not None:
-                    base_alpha = state.get('base_alpha')
-                    self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=base_alpha)
+                    if state.get('vector'):
+                        self._clear_vector_on_gun_tag(gun_tag)
+                    if state.get('tinted'):
+                        base_alpha = state.get('base_alpha')
+                        self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=base_alpha)
             except Exception:
                 pass
 
@@ -1537,10 +1828,117 @@ class _GunMarkerTintController(object):
             container.as_setGunMarkerColorS(marker_name, vanilla_color_name)
         except Exception:
             changed = False
-        self._marker_state[key] = {'frame': vanilla_color_name, 'rgb': None, 'alpha': 1.0, 'base_alpha': None, 'custom': False, 'tinted': False}
+        self._marker_state[key] = {
+            'frame': vanilla_color_name,
+            'rgb': None,
+            'alpha': 1.0,
+            'base_alpha': None,
+            'custom': False,
+            'tinted': False,
+            'vector': False,
+            'vector_sig': None,
+        }
         return changed
 
-    def apply_probability_color(self, container, marker_type, target_rgb, fallback_frame, gun_tag_type=None, force_native=False, alpha_mul=1.0):
+    def apply_vector_reticle(self, container, marker_type, target_rgb, alpha_mul=1.0, settings=None, custom_flag=True):
+        """
+        Render the configured vector crosshair directly inside GunMarkerTag.graphics
+        and hide the underlying vanilla bitmap child (`gunTag.tag`).
+        Returns True on success, False if vector drawing is disabled or unavailable.
+        """
+        cfg = settings if settings is not None else SETTINGS
+        style = cfg.get('reticle_style', 'vector_cross')
+        if style not in VECTOR_RETICLE_STYLES or self._vector_supported is False:
+            return False
+
+        marker_name = self._get_active_marker_name(container, marker_type)
+        if not marker_name:
+            return False
+
+        key = (id(container), marker_name)
+        prev = self._marker_state.get(key) or {}
+        eff_alpha_mul = round(_clamp(float(alpha_mul), 0.1, 1.0), 2)
+        q_rgb = (int(target_rgb[0]) & 0xFE, int(target_rgb[1]) & 0xFE, int(target_rgb[2]) & 0xFE)
+        size = round(_clamp(float(cfg.get('reticle_size', 1.0)), 0.6, 2.0), 1)
+        thickness = int(_clamp(round(float(cfg.get('reticle_thickness', 2))), 1, 4))
+        outline = bool(cfg.get('reticle_outline', True))
+        sig = (style, q_rgb, eff_alpha_mul, size, thickness, outline)
+
+        try:
+            gun_tag = self._resolve_gun_tag(container, marker_name)
+            if gun_tag is None:
+                raise RuntimeError('gunTag DisplayObject not found for %s' % marker_name)
+            graphics = getattr(gun_tag, 'graphics', None)
+            if graphics is None or not hasattr(graphics, 'beginFill') or not hasattr(graphics, 'clear'):
+                raise RuntimeError('gunTag.graphics unavailable for %s' % marker_name)
+
+            # Always ensure vanilla bitmap child stays hidden (setType() may recreate it)
+            child = self._resolve_gun_tag_child(gun_tag)
+            if child is not None:
+                try:
+                    if getattr(child, 'visible', True):
+                        child.visible = False
+                except Exception:
+                    child.visible = False
+
+            # Reset ColorTransform to identity if coming from vanilla tinted mode
+            if prev.get('tinted'):
+                try:
+                    self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=prev.get('base_alpha'))
+                except Exception:
+                    pass
+
+            if prev.get('vector') and prev.get('vector_sig') == sig:
+                if prev.get('custom') != bool(custom_flag):
+                    prev['custom'] = bool(custom_flag)
+                return True
+
+            ok = _draw_vector_reticle(
+                graphics,
+                style,
+                target_rgb,
+                alpha_mul=eff_alpha_mul,
+                size=size,
+                thickness=thickness,
+                outline=outline,
+            )
+            if not ok:
+                raise RuntimeError('Unsupported vector reticle style: %s' % style)
+
+            self._vector_supported = True
+            self._marker_state[key] = {
+                'frame': None,
+                'rgb': q_rgb,
+                'alpha': eff_alpha_mul,
+                'base_alpha': None,
+                'custom': bool(custom_flag),
+                'tinted': False,
+                'vector': True,
+                'vector_sig': sig,
+            }
+            _debug_log('Vector reticle drawn marker=%s style=%s rgb=%s aMul=%.2f size=%.1f thick=%d' % (
+                marker_name, style, target_rgb, eff_alpha_mul, size, thickness,
+            ))
+            return True
+        except Exception as err:
+            self._vector_supported = False
+            if not self._logged_vector_fallback:
+                self._logged_vector_fallback = True
+                log('Scaleform gunTag.graphics unavailable (%r); falling back to vanilla reticle tinting.' % (err,))
+            try:
+                gun_tag = self._resolve_gun_tag(container, marker_name)
+                self._clear_vector_on_gun_tag(gun_tag)
+            except Exception:
+                pass
+            return False
+
+    def apply_probability_color(self, container, marker_type, target_rgb, fallback_frame, gun_tag_type=None, force_native=False, alpha_mul=1.0, settings=None):
+        cfg = settings if settings is not None else SETTINGS
+        style = cfg.get('reticle_style', 'vector_cross')
+        if style in VECTOR_RETICLE_STYLES and self._vector_supported is not False:
+            if self.apply_vector_reticle(container, marker_type, target_rgb, alpha_mul=alpha_mul, settings=cfg, custom_flag=True):
+                return True
+
         marker_name = self._get_active_marker_name(container, marker_type)
         if not marker_name:
             return False
@@ -1548,11 +1946,21 @@ class _GunMarkerTintController(object):
         prev = self._marker_state.get(key) or {}
         eff_alpha_mul = round(_clamp(float(alpha_mul), 0.1, 1.0), 2)
 
+        # Clean up prior vector drawing if transitioning to vanilla compatibility mode
+        if prev.get('vector'):
+            try:
+                gun_tag_prev = self._resolve_gun_tag(container, marker_name)
+                self._clear_vector_on_gun_tag(gun_tag_prev)
+            except Exception:
+                pass
+
         use_tint = (not force_native) and (self._tint_supported is not False)
         if use_tint:
             # Quantize to 2-step RGB to avoid redundant Scaleform updates on tiny jitter
             q_rgb = (int(target_rgb[0]) & 0xFE, int(target_rgb[1]) & 0xFE, int(target_rgb[2]) & 0xFE)
-            if (prev.get('custom') and prev.get('tinted') and prev.get('frame') == 'pink'
+            base_frame, (r_mul, g_mul, b_mul) = compute_vanilla_tint(target_rgb, gun_tag_type)
+            if (prev.get('custom') and prev.get('tinted') and not prev.get('vector')
+                    and prev.get('frame') == base_frame
                     and prev.get('rgb') == q_rgb and prev.get('alpha', 1.0) == eff_alpha_mul):
                 return True
             try:
@@ -1562,9 +1970,8 @@ class _GunMarkerTintController(object):
                 base_alpha = prev.get('base_alpha')
                 if base_alpha is None:
                     base_alpha = self._read_alpha_multiplier(gun_tag)
-                if prev.get('frame') != 'pink':
-                    container.as_setGunMarkerColorS(marker_name, 'pink')
-                r_mul, g_mul, b_mul = compute_pink_color_multipliers(target_rgb, gun_tag_type)
+                if prev.get('frame') != base_frame:
+                    container.as_setGunMarkerColorS(marker_name, base_frame)
                 target_alpha = None
                 if base_alpha is not None and (eff_alpha_mul < 0.999 or prev.get('alpha', 1.0) < 0.999):
                     target_alpha = base_alpha * eff_alpha_mul
@@ -1573,15 +1980,17 @@ class _GunMarkerTintController(object):
                     raise RuntimeError('gunTag.transform.colorTransform unavailable for %s' % marker_name)
                 self._tint_supported = True
                 self._marker_state[key] = {
-                    'frame': 'pink',
+                    'frame': base_frame,
                     'rgb': q_rgb,
                     'alpha': eff_alpha_mul,
                     'base_alpha': base_alpha,
                     'custom': True,
                     'tinted': True,
+                    'vector': False,
+                    'vector_sig': None,
                 }
-                _debug_log('Tint applied marker=%s tagType=%s rgb=%s mul=(%.2f,%.2f,%.2f) aMul=%.2f' % (
-                    marker_name, gun_tag_type, target_rgb, r_mul, g_mul, b_mul, eff_alpha_mul,
+                _debug_log('Tint applied marker=%s tagType=%s base=%s rgb=%s mul=(%.2f,%.2f,%.2f) aMul=%.2f' % (
+                    marker_name, gun_tag_type, base_frame, target_rgb, r_mul, g_mul, b_mul, eff_alpha_mul,
                 ))
                 return True
             except Exception as err:
@@ -1599,13 +2008,22 @@ class _GunMarkerTintController(object):
                     self._set_color_transform(gun_tag, 1.0, 1.0, 1.0, alpha_value=base_alpha)
             except Exception:
                 pass
-        if prev.get('custom') and not prev.get('tinted') and prev.get('frame') == fallback_frame:
+        if prev.get('custom') and not prev.get('tinted') and not prev.get('vector') and prev.get('frame') == fallback_frame:
             return True
         try:
             container.as_setGunMarkerColorS(marker_name, fallback_frame)
         except Exception:
             return False
-        self._marker_state[key] = {'frame': fallback_frame, 'rgb': None, 'alpha': 1.0, 'base_alpha': None, 'custom': True, 'tinted': False}
+        self._marker_state[key] = {
+            'frame': fallback_frame,
+            'rgb': None,
+            'alpha': 1.0,
+            'base_alpha': None,
+            'custom': True,
+            'tinted': False,
+            'vector': False,
+            'vector_sig': None,
+        }
         _debug_log('Native frame applied marker=%s frame=%s' % (marker_name, fallback_frame))
         return True
 
@@ -2247,7 +2665,14 @@ def install_hook(target_cls, attr_name, hook_func):
     if getattr(orig_func, '_caphhh_tpr_wrapped', False):
         return False
 
+    # Keep the hook chain intact for other mods. Only pending marker cleanup
+    # and battle teardown need to run after switching off mid-battle.
+    cleanup = hook_func in (hook_on_gun_marker_state_changed, hook_set_enabled,
+                            hook_on_become_non_player, hook_on_become_player)
+
     def wrapper(*args, **kwargs):
+        if not SETTINGS['enabled'] and not (cleanup and TINT_CONTROLLER._marker_state):
+            return orig_func(*args, **kwargs)
         return hook_func(orig_func, *args, **kwargs)
 
     wrapper._caphhh_tpr_wrapped = True
@@ -2373,18 +2798,14 @@ def _get_plugin_gun_tag_type(plugin):
 
 def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
     marker_type = _positional(args, kwargs, 0, 'markerType')
-    gun_marker_state = _positional(args, kwargs, 1, 'gunMarkerState')
-    support_markers_info = _positional(args, kwargs, 2, 'supportMarkersInfo')
-
     if not SETTINGS.get('enabled', True):
         try:
             parent = getattr(self, '_parentObj', None)
-            if parent is not None and TINT_CONTROLLER.is_custom_active(parent, marker_type):
+            if parent is not None:
+                TINT_CONTROLLER.reset_container_tints(parent)
                 cache = getattr(self, '_ShotResultIndicatorPlugin__cache', None)
                 if isinstance(cache, dict):
-                    cache.pop(marker_type, None)
-                TINT_CONTROLLER.restore_vanilla(parent, marker_type, 'normal')
-                RENDERER.hide()
+                    cache.clear()
         except Exception:
             LOG_CURRENT_EXCEPTION()
         return original(self, *args, **kwargs)
@@ -2393,6 +2814,8 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
         return original(self, *args, **kwargs)
 
     try:
+        gun_marker_state = _positional(args, kwargs, 1, 'gunMarkerState')
+        support_markers_info = _positional(args, kwargs, 2, 'supportMarkersInfo')
         shot_result = self._getShotResult(gun_marker_state, support_markers_info)
         sample = _LAST_SAMPLE_BY_MARKER.get(id(gun_marker_state), _LAST_SAMPLE)
         parent = getattr(self, '_parentObj', None)
@@ -2402,9 +2825,24 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
         if parent is None:
             return None
 
-        # Leave non-enemy aims and Modern HE completely vanilla
+        # Leave non-enemy aims and Modern HE mathematically vanilla.
+        # When vector reticle mode is active, keep the vector shape steady using
+        # the idle color (off-target) or vanilla 3-state RGB (Modern HE).
         if sample is None or sample.outcome in ('none', 'modern_he') or sample.is_modern_he:
             vanilla_color = colors.get(shot_result, 'normal')
+            if TINT_CONTROLLER.is_vector_mode_requested(SETTINGS):
+                idle_rgb = get_idle_reticle_rgb(SETTINGS)
+                if sample is not None and (sample.outcome == 'modern_he' or sample.is_modern_he):
+                    vec_rgb = _NATIVE_FRAME_RGB.get(vanilla_color, idle_rgb)
+                else:
+                    vec_rgb = idle_rgb
+                if TINT_CONTROLLER.apply_vector_reticle(
+                    parent, marker_type, vec_rgb, alpha_mul=1.0, settings=SETTINGS, custom_flag=False
+                ):
+                    if isinstance(cache, dict):
+                        cache[marker_type] = shot_result
+                    RENDERER.hide()
+                    return None
             was_custom = TINT_CONTROLLER.is_custom_active(parent, marker_type)
             prev_cached = cache.get(marker_type) if isinstance(cache, dict) else None
             if was_custom or prev_cached != shot_result:
@@ -2431,6 +2869,7 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
             gun_tag_type=gun_tag_type,
             force_native=force_native,
             alpha_mul=alpha_mul,
+            settings=SETTINGS,
         )
         if ok and isinstance(cache, dict):
             # Always keep a valid SHOT_RESULT enum in vanilla's cache so
@@ -2499,6 +2938,8 @@ def hook_update_vehicle_health(original, self, *args, **kwargs):
 
 def hook_avatar_handle_mouse_event(original, self, *args, **kwargs):
     result = original(self, *args, **kwargs)
+    if not _HUD_DRAG._dragging:
+        return result
     try:
         dx, dy = _mouse_deltas(args, kwargs)
         _HUD_DRAG.on_mouse_delta(dx, dy)
@@ -2510,37 +2951,6 @@ def hook_avatar_handle_mouse_event(original, self, *args, **kwargs):
 # =============================================================================
 # Aslain Mod Menu (Primary) + Legacy ModsSettingsAPI / ModsListAPI Fallback
 # =============================================================================
-
-_MENU_PRESETS = {
-    'preset_tiers5': {
-        'color_mode': 'tiers_5',
-        'color_palette': 'auto',
-        'custom_tier_colors': False,
-        'tier_high': 90,
-        'tier_good': 65,
-        'tier_mid': 35,
-        'tier_low': 10,
-    },
-    'preset_hc': {
-        'color_mode': 'tiers_5',
-        'color_palette': 'high_contrast',
-        'custom_tier_colors': False,
-        'distinct_zero_color': True,
-    },
-    'preset_dim': {
-        'color_mode': 'tiers_5',
-        'color_palette': 'dim_noise',
-        'custom_tier_colors': False,
-        'alpha_by_tier': True,
-        'distinct_zero_color': True,
-    },
-    'preset_cb': {
-        'color_mode': 'tiers_5',
-        'color_palette': 'colorblind',
-        'custom_tier_colors': False,
-        'distinct_zero_color': True,
-    },
-}
 
 _TIER5_PRESETS = {
     'balanced': {'tier_high': 90, 'tier_good': 65, 'tier_mid': 35, 'tier_low': 10},
@@ -2605,8 +3015,10 @@ def _option_label(key, value):
         if value == 'auto':
             return _TEXT['language_auto']
         return '%s (%s)' % (_LANGUAGE_NATIVE_NAMES.get(value, value), value)
-    if key in ('color_mode', 'color_palette', 'indicator_style'):
+    if key in ('color_mode', 'color_palette', 'indicator_style', 'reticle_style'):
         return _TEXT.get('opt_' + str(value), str(value))
+    if key == 'reticle_idle_color':
+        return _TEXT.get('col_' + str(value), str(value))
     if key in TIER5_COLOR_KEYS or key == 'zero_color':
         if value in _NAMED_COLOR_RGB:
             return _TEXT.get('col_' + str(value), str(value))
@@ -2676,7 +3088,7 @@ def _make_step_slider(var_name, tab=None):
     return item
 
 
-def _make_slider(var_name, minimum, maximum, step, tab=None):
+def _make_slider(var_name, minimum, maximum, step, tab=None, fmt=None):
     item = {
         'type': 'Slider',
         'text': _TEXT[var_name],
@@ -2684,7 +3096,7 @@ def _make_slider(var_name, minimum, maximum, step, tab=None):
         'minimum': minimum,
         'maximum': maximum,
         'snapInterval': step,
-        'format': '{{value}}%' if step >= 1 else '{{value}}',
+        'format': fmt if fmt is not None else ('{{value}}%' if step >= 1 else '{{value}}'),
         'varName': var_name,
     }
     tip_key = var_name + '_tip'
@@ -2721,6 +3133,20 @@ def _make_raw_label(text, tab=None):
     item = {'type': 'Label', 'text': text}
     if tab:
         item['tab'] = tab
+    return item
+
+
+def _gate_by_color_mode(item, allowed_indices):
+    item['masterVarName'] = 'color_mode'
+    item['masterValue'] = list(allowed_indices) if len(allowed_indices) > 1 else allowed_indices[0]
+    item['gateHides'] = True
+    return item
+
+
+def _gate_by_vector_reticle(item):
+    item['masterVarName'] = 'reticle_style'
+    item['masterValue'] = list(range(len(VECTOR_RETICLE_STYLES)))
+    item['gateHides'] = True
     return item
 
 
@@ -2763,6 +3189,12 @@ def _preview_payload(draft, status_message=''):
     return {
         'mode': mode,
         'modeLabel': text_tbl.get('opt_' + mode, mode),
+        'reticleStyle': draft.get('reticle_style', 'vector_cross'),
+        'reticleStyleLabel': text_tbl.get('opt_' + draft.get('reticle_style', 'vector_cross'), draft.get('reticle_style', 'vector_cross')),
+        'reticleSize': float(draft.get('reticle_size', 1.0)),
+        'reticleThickness': int(draft.get('reticle_thickness', 2)),
+        'reticleOutline': bool(draft.get('reticle_outline', True)),
+        'reticleIdleColor': list(get_idle_reticle_rgb(draft)),
         'palette': palette,
         'isCbPalette': palette in _COLORBLIND_PALETTES,
         'distinctZero': bool(draft.get('distinct_zero_color', False)),
@@ -2770,11 +3202,19 @@ def _preview_payload(draft, status_message=''):
         'tier5Colors': tier5_colors,
         'tier3Colors': tier3_colors,
         'zeroColor': zero_color,
+        'zeroLabel': text_tbl.get('tier_name_0', '0% / Ricochet'),
         'gradientStops': grad_stops,
         'tierHigh': int(draft.get('tier_high', 90)),
         'tierGood': int(draft.get('tier_good', 65)),
         'tierMid': int(draft.get('tier_mid', 35)),
         'tierLow': int(draft.get('tier_low', 10)),
+        'tierNames': [
+            text_tbl.get('tier_name_1', 'Very Low'),
+            text_tbl.get('tier_name_2', 'Low'),
+            text_tbl.get('tier_name_3', 'Coin Flip'),
+            text_tbl.get('tier_name_4', 'High'),
+            text_tbl.get('tier_name_5', 'Very High'),
+        ],
         'greenThreshold': int(draft.get('green_threshold', 75)),
         'redThreshold': int(draft.get('red_threshold', 25)),
         'showText': bool(draft.get('show_probability_text', False)),
@@ -2835,9 +3275,9 @@ class _MenuPreview(object):
             'type': 'Image',
             'varName': 'tpr_preview',
             'width': 380,
-            'height': 180,
+            'height': 216,
             'containerWidth': 380,
-            'containerHeight': 180,
+            'containerHeight': 216,
             'align': 'center',
             'valign': 'center',
             'source': 'coui://gui/gameface/mods/caphhhTpr/preview.png',
@@ -2891,7 +3331,24 @@ class _MenuPreview(object):
     def on_button(self, linkage, var_name, value=None, name=None):
         if linkage != MOD_ID:
             return
+        action = name or value
         on_menu_button_clicked(linkage, var_name, value, name)
+        if self.draft is not None:
+            patch = None
+            if var_name == 'tier5_presets' and action in _TIER5_PRESETS:
+                patch = _TIER5_PRESETS[action]
+            elif var_name == 'tier3_presets' and action in _TIER3_PRESETS:
+                patch = _TIER3_PRESETS[action]
+            elif var_name == 'reset_custom_colors':
+                patch = dict((k, 'preset') for k in TIER5_COLOR_KEYS + ('zero_color',))
+                patch['custom_tier_colors'] = False
+            elif var_name == 'reset_defaults':
+                patch = _without_position_settings(DEFAULT_SETTINGS)
+                patch.pop('enabled', None)
+            if patch is not None:
+                merged = copy.deepcopy(self.draft)
+                merged.update(normalize_settings_payload(patch))
+                self.draft = sanitize_settings(merged)
         if var_name == 'reset_position':
             self.message = _TEXT['status_reset_pos']
         else:
@@ -2957,29 +3414,35 @@ def build_settings_template():
         legend_html = _build_tier5_legend_html(SETTINGS)
 
         col1 = [
-            # Tab 1: Reticle Color
+            # Tab 1: Reticle Style & Color
             _make_dropdown('color_mode', tab=tab_reticle),
             _make_dropdown('color_palette', tab=tab_reticle),
-            _make_checkbox('distinct_zero_color', tab=tab_reticle),
-            _make_checkbox('alpha_by_tier', tab=tab_reticle),
-            _make_button_row('quick_presets', 'presets_label', (
-                ('preset_tiers5', _TEXT['preset_tiers5'], 86),
-                ('preset_hc', _TEXT['preset_hc'], 86),
-                ('preset_dim', _TEXT['preset_dim'], 86),
-                ('preset_cb', _TEXT['preset_cb'], 86),
-            ), tab=tab_reticle),
-            # Tab 2: Thresholds (5-Tier & Multi-Frame)
-            _make_label('tier5_section', tab=tab_thresholds),
-            _make_tier5_slider('tier_high', 55, 99, 1, 4, tab=tab_thresholds),
-            _make_tier5_slider('tier_good', 35, 95, 1, 3, tab=tab_thresholds),
-            _make_tier5_slider('tier_mid', 15, 80, 1, 2, tab=tab_thresholds),
-            _make_tier5_slider('tier_low', 1, 50, 1, 1, tab=tab_thresholds),
-            _make_button_row('tier5_presets', 'tier5_presets', (
-                ('balanced', _TEXT['tier5_preset_balanced'], 72),
-                ('conservative', _TEXT['tier5_preset_conservative'], 96),
+            _make_dropdown('reticle_style', tab=tab_reticle),
+            _gate_by_vector_reticle(_make_slider('reticle_size', 0.6, 2.0, 0.1, tab=tab_reticle, fmt='{{value}}x')),
+            _gate_by_vector_reticle(_make_slider('reticle_thickness', 1, 4, 1, tab=tab_reticle, fmt='{{value}}px')),
+            _gate_by_vector_reticle(_make_checkbox('reticle_outline', tab=tab_reticle)),
+            _gate_by_vector_reticle(_make_dropdown('reticle_idle_color', tab=tab_reticle)),
+            # Tab 2: Thresholds (show only the controls matching current color_mode)
+            _gate_by_color_mode(_make_label('tier5_section', tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_tier5_slider('tier_high', 55, 99, 1, 4, tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_tier5_slider('tier_good', 35, 95, 1, 3, tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_tier5_slider('tier_mid', 15, 80, 1, 2, tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_tier5_slider('tier_low', 1, 50, 1, 1, tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_button_row('tier5_presets', 'tier5_presets', (
+                ('balanced', _TEXT['tier5_preset_balanced'], 88),
+                ('conservative', _TEXT['tier5_preset_conservative'], 88),
                 ('aggressive', _TEXT['tier5_preset_aggressive'], 88),
-                ('vanilla_split', _TEXT['tier5_preset_vanilla'], 84),
-            ), tab=tab_thresholds),
+                ('vanilla_split', _TEXT['tier5_preset_vanilla'], 80),
+            ), tab=tab_thresholds), (0, 2)),
+            _gate_by_color_mode(_make_label('tier3_section', tab=tab_thresholds), (1,)),
+            _gate_by_color_mode(_make_slider('green_threshold', 50, 99, 1, tab=tab_thresholds), (1,)),
+            _gate_by_color_mode(_make_slider('red_threshold', 1, 50, 1, tab=tab_thresholds), (1,)),
+            _gate_by_color_mode(_make_button_row('tier3_presets', 'tier3_presets', (
+                ('75_25', '75% / 25%', 84),
+                ('80_20', '80% / 20%', 84),
+                ('85_15', '85% / 15%', 84),
+            ), tab=tab_thresholds), (1,)),
+            _gate_by_color_mode(_make_label('gradient_threshold_hint', tab=tab_thresholds), (3,)),
             # Tab 3: Custom 5-Tier Named Colors
             _make_checkbox('custom_tier_colors', tab=tab_custom),
             _make_dropdown('tier5_color_5', tab=tab_custom),
@@ -2996,24 +3459,16 @@ def build_settings_template():
         ]
 
         col2 = [
-            # Tab 1: Live swatch legend, language, info, debug & reset
+            # Tab 1: Live swatch legend, dual-coding, language, info, debug & reset
             _make_raw_label(legend_html, tab=tab_reticle),
+            _make_checkbox('distinct_zero_color', tab=tab_reticle),
+            _make_checkbox('alpha_by_tier', tab=tab_reticle),
             _make_dropdown('language', tab=tab_reticle),
             _make_label('info_mechanics', tab=tab_reticle),
             _make_checkbox('debug_logging', tab=tab_reticle),
             _make_button_row('reset_defaults', 'reset_defaults', (
                 ('reset_defaults', _TEXT['reset_defaults_btn'], 160),
             ), tab=tab_reticle),
-            # Tab 2: Live legend & 3-Tier
-            _make_raw_label(legend_html, tab=tab_thresholds),
-            _make_label('tier3_section', tab=tab_thresholds),
-            _make_slider('green_threshold', 50, 99, 1, tab=tab_thresholds),
-            _make_slider('red_threshold', 1, 50, 1, tab=tab_thresholds),
-            _make_button_row('tier3_presets', 'tier3_presets', (
-                ('75_25', '75% / 25%', 84),
-                ('80_20', '80% / 20%', 84),
-                ('85_15', '85% / 15%', 84),
-            ), tab=tab_thresholds),
             # Tab 3: Custom 5-Tier Named Colors (remaining + legend + reset)
             _make_raw_label(legend_html, tab=tab_custom),
             _make_dropdown('tier5_color_2', tab=tab_custom),
@@ -3040,15 +3495,9 @@ def build_settings_template():
                 _make_raw_label(legend_html),
                 _make_dropdown('color_mode'),
                 _make_dropdown('color_palette'),
-                _make_button_row('quick_presets', 'presets_label', (
-                    ('preset_tiers5', _TEXT['preset_tiers5'], 86),
-                    ('preset_hc', _TEXT['preset_hc'], 86),
-                    ('preset_dim', _TEXT['preset_dim'], 86),
-                    ('preset_cb', _TEXT['preset_cb'], 86),
-                )),
             ]
             # Remove controls already pinned in top_controls from Tab 1
-            pinned_vars = set(('color_mode', 'color_palette', 'quick_presets'))
+            pinned_vars = set(('color_mode', 'color_palette'))
             tab_col1 = [c for c in col1 if not (c.get('tab') == tab_reticle and c.get('varName') in pinned_vars)]
             tab_col2 = [c for c in col2 if not (c.get('tab') == tab_reticle and c.get('text') == legend_html)]
             return {
@@ -3076,6 +3525,11 @@ def build_settings_template():
     # Legacy ModsSettingsAPI fallback (flat 2-column layout)
     col1 = [
         _make_dropdown('language'),
+        _make_dropdown('reticle_style'),
+        _make_slider('reticle_size', 0.6, 2.0, 0.1, fmt='{{value}}x'),
+        _make_slider('reticle_thickness', 1, 4, 1, fmt='{{value}}px'),
+        _make_checkbox('reticle_outline'),
+        _make_dropdown('reticle_idle_color'),
         _make_dropdown('color_mode'),
         _make_dropdown('color_palette'),
         _make_checkbox('distinct_zero_color'),
@@ -3131,12 +3585,6 @@ def on_menu_button_clicked(linkage, var_name, value=None, name=None):
             RENDERER.refresh_last()
             return
 
-        if var_name == 'quick_presets' and action in _MENU_PRESETS:
-            preset = _MENU_PRESETS[action]
-            if not _apply_control_values_to_menu(preset):
-                on_settings_changed(MOD_ID, preset)
-            return
-
         if var_name == 'tier5_presets' and action in _TIER5_PRESETS:
             preset = _TIER5_PRESETS[action]
             if not _apply_control_values_to_menu(preset):
@@ -3179,8 +3627,17 @@ def normalize_settings_payload(raw_settings):
 
 
 def apply_runtime_settings():
+    global _LAST_SAMPLE
+    if not SETTINGS['enabled']:
+        _LAST_SAMPLE = None
+        _LAST_SAMPLE_BY_MARKER.clear()
+        _HUD_DRAG.end_drag(save=False)
+        _HUD_DRAG.uninstall()
+        RENDERER.destroy()
+        return
     TINT_CONTROLLER.clear_cache()
-    if not SETTINGS.get('enabled', True) or not SETTINGS.get('show_probability_text', False):
+    _HUD_DRAG.install()
+    if not SETTINGS.get('show_probability_text', False):
         _HUD_DRAG.end_drag(save=False)
         RENDERER.hide()
     else:
@@ -3353,7 +3810,6 @@ def init():
 
     load_config()
     install_hooks()
-    _HUD_DRAG.install()
     if g_eventBus is not None and events is not None and EVENT_BUS_SCOPE is not None:
         try:
             g_eventBus.addListener(events.GameEvent.GUI_VISIBILITY, RENDERER.on_visibility, scope=EVENT_BUS_SCOPE.BATTLE)

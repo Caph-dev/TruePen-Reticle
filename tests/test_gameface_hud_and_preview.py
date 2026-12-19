@@ -1,0 +1,228 @@
+# -*- coding: utf-8 -*-
+import importlib.util
+import os
+import sys
+import tempfile
+import unittest
+from types import ModuleType
+
+MOD_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), '..', 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
+)
+
+
+class _EventSlot(object):
+    def __init__(self):
+        self.handlers = []
+
+    def __iadd__(self, fn):
+        self.handlers.append(fn)
+        return self
+
+    def __isub__(self, fn):
+        if fn in self.handlers:
+            self.handlers.remove(fn)
+        return self
+
+    def fire(self, *args):
+        for fn in list(self.handlers):
+            fn(*args)
+
+
+class _FakeAslainFullApi(object):
+    def __init__(self):
+        self.templates = []
+        self.control_updates = []
+        self.live_callbacks = {}
+        self.onWindowOpened = _EventSlot()
+        self.onWindowClosed = _EventSlot()
+
+    def canOpenWindow(self):
+        return True
+
+    def setModTemplate(self, linkage, template, callback, buttonHandler=None):
+        self.templates.append((linkage, template, callback, buttonHandler))
+        return None
+
+    def setControlValue(self, linkage, var_name, value):
+        self.control_updates.append((linkage, var_name, value))
+
+    def registerLiveSettingsChange(self, linkage, callback, fullsettings=False):
+        self.live_callbacks[linkage] = callback
+
+    def unregisterLiveSettingsChange(self, linkage, callback):
+        self.live_callbacks.pop(linkage, None)
+
+
+class _FakePreviewModel(object):
+    def __init__(self):
+        self.payloads = []
+
+    def show(self, data):
+        self.payloads.append(data)
+
+
+class _FakeGamefaceNative(object):
+    def __init__(self, owner):
+        self.owner = owner
+        self.bounds = None
+        self.last_sample = None
+        self.updates = []
+        self.cleared = 0
+        self.closed = False
+        self.window = self
+
+    def load(self):
+        pass
+
+    def update(self, text, hex_color, alpha_mul=1.0):
+        self.last_sample = (text, hex_color, alpha_mul)
+        self.updates.append((text, hex_color, alpha_mul))
+        self.bounds = (900, 560, 1020, 600)
+        return True
+
+    def clear_sample(self):
+        self.last_sample = None
+        self.bounds = None
+        self.cleared += 1
+
+    def close(self):
+        self.closed = True
+
+
+class GamefaceHudAndPreviewTests(unittest.TestCase):
+    def _load_mod(self, aslain_api=None, client_lang='zh_cn'):
+        tmpdir = tempfile.mkdtemp(prefix='tpr_gf_test_')
+        orig_cwd = os.getcwd()
+        os.chdir(tmpdir)
+        self.addCleanup(os.chdir, orig_cwd)
+
+        injected = {}
+
+        def inject(name, module):
+            injected[name] = sys.modules.get(name)
+            sys.modules[name] = module
+
+        def restore():
+            for name, prev in injected.items():
+                if prev is None:
+                    sys.modules.pop(name, None)
+                else:
+                    sys.modules[name] = prev
+
+        self.addCleanup(restore)
+
+        helpers_mod = ModuleType('helpers')
+        helpers_mod.getLanguageCode = lambda: client_lang
+        helpers_mod.getClientLanguage = lambda: client_lang
+        inject('helpers', helpers_mod)
+
+        gui_pkg = ModuleType('gui')
+        gui_pkg.__path__ = []
+        inject('gui', gui_pkg)
+
+        if aslain_api is not None:
+            aslain_mod = ModuleType('gui.aslainMenu')
+            aslain_mod.g_modsSettingsApi = aslain_api
+            aslain_mod.templates = object()
+            inject('gui.aslainMenu', aslain_mod)
+
+        spec = importlib.util.spec_from_file_location('mod_tpr_gf_test', MOD_PATH)
+        mod = importlib.util.module_from_spec(spec)
+        inject('mod_tpr_gf_test', mod)
+        spec.loader.exec_module(mod)
+        self.addCleanup(mod.fini)
+        return mod
+
+    def test_aslain_live_preview_4_columns_and_live_draft_stream(self):
+        api = _FakeAslainFullApi()
+        mod = self._load_mod(aslain_api=api, client_lang='zh_cn')
+
+        self.assertIsNotNone(mod._MENU_PREVIEW)
+        self.assertIn(mod.MOD_ID, api.live_callbacks)
+        self.assertEqual(len(api.templates), 1)
+        _linkage, tpl, _cb, btn_cb = api.templates[0]
+
+        # 4-column Aslain layout: column1 = Image preview + preview_demo, column3/4 = 4 tabs
+        self.assertIn('column3', tpl)
+        self.assertIn('column4', tpl)
+        self.assertEqual(tpl['column1'][0]['type'], 'Image')
+        self.assertEqual(tpl['column1'][0]['source'], 'coui://gui/gameface/mods/caphhhTpr/preview.png')
+        self.assertEqual(tpl['column1'][1]['varName'], 'preview_demo')
+
+        # Mount fake preview model when Aslain window opens
+        fake_model = _FakePreviewModel()
+        mod._mount_preview_model = lambda: fake_model
+        api.onWindowOpened.fire()
+        self.assertEqual(len(fake_model.payloads), 1)
+        first = fake_model.payloads[0]
+        self.assertEqual(first['lang'], 'zh_cn')
+        self.assertEqual(len(first['tier5Colors']), 5)
+        self.assertFalse(first['showText'])
+
+        # Live settings change streams updated draft immediately
+        api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {
+            'show_probability_text': True,
+            'indicator_style': 3,  # 'percent_dots'
+            'alpha_by_tier': True,
+            'tier_high': 85,
+        })
+        self.assertEqual(len(fake_model.payloads), 2)
+        second = fake_model.payloads[-1]
+        self.assertTrue(second['showText'])
+        self.assertEqual(second['indicatorStyle'], 'percent_dots')
+        self.assertTrue(second['alphaByTier'])
+        self.assertEqual(second['tierHigh'], 85)
+
+        # Clicking preset button updates status note on preview
+        btn_cb(mod.MOD_ID, 'quick_presets', None, 'preset_hc')
+        self.assertEqual(fake_model.payloads[-1]['status'], '已更新预览')
+
+        # Closing window clears draft/model cleanly
+        api.onWindowClosed.fire()
+        self.assertIsNone(mod._MENU_PREVIEW.model)
+
+        # fini() detaches live callbacks
+        mod.fini()
+        self.assertNotIn(mod.MOD_ID, api.live_callbacks)
+
+    def test_battle_gameface_hud_render_hit_bounds_and_fallback(self):
+        mod = self._load_mod(aslain_api=None, client_lang='en')
+        mod.BigWorld = type('FakeBW', (object,), {'screenWidth': staticmethod(lambda: 1920), 'screenHeight': staticmethod(lambda: 1080)})
+        mod.SETTINGS['show_probability_text'] = True
+        mod.SETTINGS['indicator_style'] = 'percent_dots'
+
+        created = []
+
+        def fake_ctor(owner):
+            inst = _FakeGamefaceNative(owner)
+            created.append(inst)
+            return inst
+
+        mod._GamefaceProbHud = fake_ctor
+
+        sample = mod.ShotProbabilitySample()
+        sample.outcome = 'main_armor'
+        sample.probability = 0.923
+        sample.penetration_armor = 300.0
+        sample.full_pp = 340.0
+
+        mod.RENDERER.update(sample, (24, 255, 64), tier_label='tier5', alpha_mul=0.88)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(created[0].updates[-1], ('92% ●●●●●', '#18FF40', 0.88))
+        self.assertTrue(mod.RENDERER.is_point_over_hud(950, 580))
+        self.assertFalse(mod.RENDERER.is_point_over_hud(200, 200))
+
+        # Hide clears Gameface sample without destroying window
+        mod.RENDERER.hide()
+        self.assertEqual(created[0].cleared, 1)
+        self.assertFalse(created[0].closed)
+
+        # Fallback marks failed and closes native window
+        mod.RENDERER.fallback('simulated error')
+        self.assertTrue(mod.RENDERER.failed)
+        self.assertTrue(created[0].closed)
+
+
+if __name__ == '__main__':
+    unittest.main()

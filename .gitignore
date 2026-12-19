@@ -1,0 +1,20 @@
+# Bytecode & build artifacts
+*.pyc
+*.pyo
+__pycache__/
+build/
+temp/
+*.log
+
+# Built release binaries (uploaded to GitHub Releases instead of bloating Git history)
+/release/*.wotmod
+/release/*.zip
+/release/SHA256SUMS.txt
+
+# Local tooling (Python 2.7 bundle, preview generators, etc.)
+tools/
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+desktop.ini

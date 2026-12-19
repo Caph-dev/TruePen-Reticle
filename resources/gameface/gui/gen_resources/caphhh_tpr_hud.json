@@ -1,0 +1,14 @@
+[
+    {
+        "type": "Layout",
+        "id": "R.mods.caphhhTpr.views.ProbHud",
+        "path": "coui://gui/gameface/mods/caphhhTpr/ProbHud.html",
+        "parameters": {"entrance": "ProbHud", "impl": "gameface"}
+    },
+    {
+        "type": "Layout",
+        "id": "R.mods.caphhhTpr.views.Preview",
+        "path": "/mods/caphhhTpr/Preview",
+        "parameters": {"entrance": "Preview", "impl": "virtual"}
+    }
+]

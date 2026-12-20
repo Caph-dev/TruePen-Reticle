@@ -268,6 +268,17 @@ def build_release(use_source=False, regen_guides=False):
     if use_source:
         cmd.append('--source')
     subprocess.check_call(cmd, cwd=ROOT_DIR)
+    lines = _verified_checksums(cfg)
+    sums_path = os.path.join(RELEASE_DIR, 'SHA256SUMS.txt')
+    with open(sums_path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+    print('[OK] Wrote %s' % os.path.relpath(sums_path, ROOT_DIR))
+    for line in lines:
+        print('     ' + line)
+    return 0
+
+
+def _verified_checksums(cfg):
 
     wotmod_name, zip_name = versioned_names(cfg)
     wotmod_path = os.path.join(RELEASE_DIR, wotmod_name)
@@ -282,17 +293,11 @@ def build_release(use_source=False, regen_guides=False):
         dep_checksums=packaging.get('dependency_sha256') or {},
     )
 
-    sums_path = os.path.join(RELEASE_DIR, 'SHA256SUMS.txt')
-    lines = [
-        '%s  %s' % (sha256_file(wotmod_path), wotmod_name),
-        '%s  %s' % (sha256_file(zip_path), zip_name),
-    ]
-    with open(sums_path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(lines) + '\n')
-    print('[OK] Wrote %s' % os.path.relpath(sums_path, ROOT_DIR))
-    for line in lines:
-        print('     ' + line)
-    return 0
+    digest = sha256_file(wotmod_path)
+    with zipfile.ZipFile(zip_path) as archive:
+        if hashlib.sha256(archive.read(wotmod_name)).hexdigest() != digest:
+            raise RuntimeError('Bundled mod differs from standalone wotmod')
+    return ['%s  %s' % (digest, wotmod_name), '%s  %s' % (sha256_file(zip_path), zip_name)]
 
 
 def detect_github_repo():
@@ -329,6 +334,11 @@ def publish_release(dry_run=False):
         if not os.path.isfile(path):
             raise RuntimeError('Missing release asset: %s (run --build first)' % path)
 
+    if ver != get_source_version():
+        raise RuntimeError('Source version differs from build.json')
+    with open(assets[2], encoding='utf-8') as manifest:
+        if manifest.read().splitlines() != _verified_checksums(cfg):
+            raise RuntimeError('SHA256SUMS.txt does not match release assets')
     repo = detect_github_repo()
     notes = extract_changelog_notes(ver)
     title = '%s - %s' % (ver, cfg['info']['name'])

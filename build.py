@@ -7,6 +7,7 @@
 # software.python or WOT_PYTHON27, or pass --source to package .py directly.
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -268,6 +269,35 @@ def _read_wotmod_meta_version(path):
         return ''
 
 
+def sha256_file(path):
+    digest = hashlib.sha256()
+    handle = open(path, 'rb')
+    try:
+        for chunk in iter(lambda: handle.read(65536), b''):
+            digest.update(chunk)
+    finally:
+        handle.close()
+    return digest.hexdigest()
+
+
+def verify_dependency_checksum(path, packaging):
+    expected_map = packaging.get('dependency_sha256') or {}
+    if not expected_map:
+        return
+    name = os.path.basename(path)
+    expected = expected_map.get(name)
+    if not expected:
+        raise ValueError(
+            'Dependency %s has no pinned SHA-256 in build.json packaging.dependency_sha256.' % name
+        )
+    actual = sha256_file(path)
+    if actual.lower() != expected.lower():
+        raise ValueError(
+            'Dependency %s checksum mismatch: got %s expected %s (%s). '
+            'Replace it with the official release file.' % (name, actual, expected, path)
+        )
+
+
 def resolve_dependency_wotmod(pattern, game_folder, game_version):
     """Locate the highest-version matching .wotmod in deps/ or game mods/<version>/."""
     search_roots = []
@@ -359,6 +389,7 @@ def main():
             shutil.copy2(output_package, os.path.join(dist_root, wotmod_name))
             for pattern in dep_patterns:
                 dep_path = resolve_dependency_wotmod(pattern, game_folder, game_version)
+                verify_dependency_checksum(dep_path, packaging)
                 dep_name = os.path.basename(dep_path)
                 shutil.copy2(dep_path, os.path.join(dist_root, dep_name))
                 print('Bundled dependency: %s (from %s)' % (dep_name, dep_path))
@@ -368,6 +399,7 @@ def main():
             shutil.copy2(output_package, os.path.join(dist_mods, wotmod_name))
             for pattern in dep_patterns:
                 dep_path = resolve_dependency_wotmod(pattern, game_folder, game_version)
+                verify_dependency_checksum(dep_path, packaging)
                 dep_name = os.path.basename(dep_path)
                 shutil.copy2(dep_path, os.path.join(dist_mods, dep_name))
                 print('Bundled dependency: %s (from %s)' % (dep_name, dep_path))

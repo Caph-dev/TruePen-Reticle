@@ -17,6 +17,10 @@
             "aslain.modmenu_*.wotmod",
             "net.openwg.gameface_*.wotmod"
         ],
+        "dependency_sha256": {
+            "aslain.modmenu_2.1.22.wotmod": "99a43fc522882a146fbf8f671e64d6a74e72bd98bc3770c3ce83f22668699dfe",
+            "net.openwg.gameface_1.2.2.wotmod": "2bb65f28663e3ab34b5a1102a1bbd1f6e17a65e1f6a898a8645c4ab732b50184"
+        },
         "distribute_resources_zip": true,
         "flat_archive": true,
         "ship_python_source": false

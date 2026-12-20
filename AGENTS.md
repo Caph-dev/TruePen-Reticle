@@ -78,6 +78,12 @@ python scripts/release.py --publish --dry-run
 
 5. **Packaging & Asset Regeneration**
    - Keep `packaging.flat_archive: true` intact: release `.zip` must be flat (no subdirectories, no `configs/`) and contain only `caphhh.TruePenReticle-<version>.wotmod` plus unchanged `aslain.modmenu_*.wotmod` and `net.openwg.gameface_*.wotmod` resolved from `deps/` or `<game_folder>/mods/<game_version>/`.
+   - **Bundled dependencies MUST be byte-identical to the official upstream release files** — mod portal reviewers verify the exact bundled binary and reject locally modified/recompiled copies.
+     - Official sources: Aslain Mod Menu from GitHub `Aslain/modmenu` release asset; OpenWG Gameface from GitLab `openwg/wot.gameface` release asset. Verify the downloaded file against the publisher's published SHA-256 before use.
+     - Place the verified official file in `deps/` (gitignored, preferred over the game folder) and pin its SHA-256 in `build.json` → `packaging.dependency_sha256`. `build.py` and `scripts/release.py --build` fail on checksum mismatch or any dependency without a pinned hash.
+     - Never trust `<game_folder>/mods/<game_version>/` copies without a checksum match: local game/modpack installs may contain recompiled `.pyc` variants (e.g. Aslain Mod Menu 2.1.22 recompiled copy had a different SHA-256 and failed review). If the game folder copy differs, overwrite it with the official file from `deps/`.
+     - When updating a dependency version, download the official release, verify its SHA-256, replace the old pinned entry in `build.json`, and rebuild the release.
+   - When resubmitting a release after replacing a bundled dependency, overwrite both the local `release/` artifacts and the GitHub Release assets for the existing tag (`python scripts/release.py --publish`), then sync the local tag to the updated commit.
    - `build.py` cleans `python/` bytecode artifacts after bytecode builds; pass `--source` only for local testing.
    - If you change palette colors, threshold presets, or coloring modes, regenerate the 6 guide PNGs (`python tools/generate_menu_guides.py` or `scripts/release.py --build --regen-guides`) and showcase images (`python tools/generate_assets_showcase.py`) when `tools/` is present locally.
 

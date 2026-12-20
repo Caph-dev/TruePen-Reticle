@@ -36,6 +36,7 @@ All version/config checks and packaging are automated via [scripts/release.py](s
    - Runs `python -m unittest discover -s tests -v`
    - Runs `python build.py --distribute` (Python 2.7 `.pyc` build; bundles unchanged `aslain.modmenu_*.wotmod` and `net.openwg.gameface_*.wotmod` from `deps/` or `<game_folder>/mods/<game_version>/` into a flat zip with no version folder)
    - Verifies `.wotmod` contains `meta.xml` with the expected version and all 6 guide PNGs, and the `.zip` is flat containing only the mod and its required dependencies (no `configs/` or version folders)
+   - Verifies every bundled dependency matches its pinned official SHA-256 in `build.json` → `packaging.dependency_sha256` (build fails on any byte difference)
    - Writes `release/SHA256SUMS.txt`
 4. **In-game smoke test / 实机冒烟测试**:
    ```powershell

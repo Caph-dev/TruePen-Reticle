@@ -207,7 +207,7 @@ def verify_wotmod(wotmod_path, expected_version):
     ))
 
 
-def verify_release_zip(zip_path, expected_wotmod_name, flat_archive=True, dep_patterns=()):
+def verify_release_zip(zip_path, expected_wotmod_name, flat_archive=True, dep_patterns=(), dep_checksums=None):
     with zipfile.ZipFile(zip_path, 'r') as z:
         names = z.namelist()
         config_entries = [n for n in names if 'configs/' in n]
@@ -235,8 +235,18 @@ def verify_release_zip(zip_path, expected_wotmod_name, flat_archive=True, dep_pa
                 raise RuntimeError('Expected exactly one %r in %s, got %s' % (
                     pattern, zip_path, matched,
                 ))
-            expected_set.add(matched[0])
-            bundled.append(matched[0])
+            dep_name = matched[0]
+            if dep_checksums is not None:
+                expected = dep_checksums.get(dep_name)
+                if not expected:
+                    raise RuntimeError('Bundled dependency %s has no pinned SHA-256 in build.json' % dep_name)
+                actual = hashlib.sha256(z.read(dep_name)).hexdigest()
+                if actual.lower() != expected.lower():
+                    raise RuntimeError('Bundled dependency %s checksum mismatch in %s: got %s expected %s' % (
+                        dep_name, zip_path, actual, expected,
+                    ))
+            expected_set.add(dep_name)
+            bundled.append(dep_name)
 
         extra = sorted(set(basenames) - expected_set)
         if extra:
@@ -269,6 +279,7 @@ def build_release(use_source=False, regen_guides=False):
         wotmod_name,
         flat_archive=bool(packaging.get('flat_archive', False)),
         dep_patterns=tuple(packaging.get('bundle_dependencies') or ()),
+        dep_checksums=packaging.get('dependency_sha256') or {},
     )
 
     sums_path = os.path.join(RELEASE_DIR, 'SHA256SUMS.txt')

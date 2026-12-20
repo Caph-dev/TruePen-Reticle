@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 ## [0.2.1] - 2026-12-20
 
 ### Fixed / 修复
+- **Release zip bundles the byte-identical official Aslain Mod Menu 2.1.22**: the earlier upload picked up the locally recompiled copy from the game folder (three `.pyc` files differed from the official release), which failed third-party review. `deps/aslain.modmenu_2.1.22.wotmod` now holds the official asset (`SHA-256 99a43fc522882a146fbf8f671e64d6a74e72bd98bc3770c3ce83f22668699dfe`), and `build.json` pins official SHA-256 values for both bundled dependencies; `build.py` and `scripts/release.py --build` fail if a bundled file differs by even one byte.
+  - 发布 zip 改为附带与官方一致的 Aslain Mod Menu 2.1.22 原版文件：此前误打包了游戏目录中被本地重编译过的副本（3 个 `.pyc` 与官方发布不一致），导致审核无法验证。现已在 `build.json` 中固定两个依赖的官方 SHA-256，构建与发布校验发现任何字节差异即失败。
 - **Coherent Gameface preview crash**: fixed `createRadialGradient()` inner radius (`r0 = 0`) with a null guard in `draw.js`, resolving the blank Aslain Mod Menu preview canvas in v0.2.0.
   - 修复 Coherent Gameface 中 `createRadialGradient()` 内半径非 `0` 返回 `null` 导致菜单实时预览空白的问题。
 - **Missing Chinese text in Gameface Canvas**: prioritized `CaphTprZh` / `WarheliosZHCN` in `ctx.font` when Chinese UI is active so all CJK labels render crisply alongside Latin/digits.

@@ -231,7 +231,8 @@ _LOCALIZATION = {
         'show_probability_text_tip': 'Drag with Ctrl + left mouse button in battle. Turn off to show only the reticle.',
         'indicator_style': 'Indicator style',
         'indicator_style_tip': 'Down or cross: low chance. Up or check: high chance. Double marks show the extremes in 5-tier mode. A question mark means uncertain; a slashed circle means no penetration or ricochet.',
-        'show_armor_details': 'Include effective armor / pen (e.g. 92% 300/340)',
+        'show_armor_details': 'Show required / initial penetration (mm)',
+        'show_armor_details_tip': 'Includes penetration lost before the main armor. Example: 10% (138/124) means 138 mm required vs 124 mm average penetration at this range.',
         'text_font_size': 'Indicator size',
         'text_alpha': 'Indicator opacity',
         'text_shadow': 'Show indicator shadow',
@@ -240,7 +241,7 @@ _LOCALIZATION = {
         'disable_dragging': 'Lock indicator position (disable Ctrl+Drag)',
         'reset_position': 'Indicator position',
         'reset_position_btn': 'Reset Arcade & Sniper Position',
-        'debug_logging': 'Debug logging ([TPR_DEBUG] in python.log)',
+        'debug_logging': 'Log reticle and penetration diagnostics [TPR_DEBUG]',
         'opt_auto': 'Auto (Follow Game Colorblind)',
         'opt_tiers_5': '5-Tier Discrete (Recommended)',
         'opt_tiers_3': '3-Tier Custom Thresholds',
@@ -356,7 +357,8 @@ _LOCALIZATION = {
         'show_probability_text_tip': '战斗中按住 Ctrl + 鼠标左键拖动位置。关闭后仅显示准星。',
         'indicator_style': '指示器样式',
         'indicator_style_tip': '向下箭头或叉号表示低概率，向上箭头或对勾表示高概率。五档模式下双符号表示极低或稳穿。问号表示不确定，禁止符号表示无法击穿或跳弹。',
-        'show_armor_details': '百分比附带等效装甲/穿深（如 92% 300/340）',
+        'show_armor_details': '显示等效穿深需求 / 初始穿深（毫米）',
+        'show_armor_details_tip': '计入命中主装甲前的穿深损耗。例如 10% (138/124) 表示需要 138 毫米穿深，炮弹在当前距离的初始平均穿深为 124 毫米。',
         'text_font_size': '指示器字号',
         'text_alpha': '指示器不透明度',
         'text_shadow': '显示指示器阴影',
@@ -365,7 +367,7 @@ _LOCALIZATION = {
         'disable_dragging': '锁定指示器位置（禁用 Ctrl+拖动）',
         'reset_position': '指示器位置重置',
         'reset_position_btn': '重置街机/狙击位置',
-        'debug_logging': '记录调试日志（python.log 中的 [TPR_DEBUG]）',
+        'debug_logging': '记录准星和穿深诊断日志 [TPR_DEBUG]',
         'opt_auto': '自动（跟随游戏色盲设置）',
         'opt_tiers_5': '5 档离散色阶（推荐默认）',
         'opt_tiers_3': '3 档自定义阈值',
@@ -866,11 +868,13 @@ class ShotProbabilitySample(object):
         'probability',
         'piercing_percent',
         'penetration_armor',
+        'required_pp',
         'full_pp',
         'randomization',
         'shot_result',
         'ricochet',
         'crit_only',
+        'trace',
     )
 
     def __init__(self):
@@ -879,11 +883,13 @@ class ShotProbabilitySample(object):
         self.probability = None       # float in [0.0, 1.0] or None
         self.piercing_percent = None
         self.penetration_armor = None
+        self.required_pp = None
         self.full_pp = 0.0
         self.randomization = 0.25
         self.shot_result = SHOT_RESULT.UNDEFINED
         self.ricochet = False
         self.crit_only = False
+        self.trace = None
 
 
 # Per-call stack for _CrosshairShotResults hooks (reentrant-safe)
@@ -2097,8 +2103,8 @@ def _format_probability_text(sample, settings=None, tier_label=None):
     pct = int(round(_clamp(sample.probability, 0.0, 1.0) * 100.0))
     text = '%d%%' % pct
     if cfg.get('show_armor_details', DEFAULT_SETTINGS['show_armor_details']) and sample.outcome == 'main_armor':
-        if sample.penetration_armor is not None and sample.full_pp > 0.0:
-            text = '%d%% (%d/%d)' % (pct, int(round(sample.penetration_armor)), int(round(sample.full_pp)))
+        if sample.required_pp is not None and sample.full_pp > 0.0:
+            text = '%d%% (%d/%d)' % (pct, int(round(sample.required_pp)), int(round(sample.full_pp)))
     if style == 'percent_dots':
         return '%s %s' % (text, _TIER_DOT_BARS.get(label, '●●●○○'))
     return text
@@ -2730,6 +2736,8 @@ def hook_shot_result_default(original, cls, *args, **kwargs):
             full_pp = _positional(args, kwargs, 2, 'fullPiercingPower', 0.0)
             shell = _positional(args, kwargs, 3, 'shell', None)
             sample.full_pp = float(full_pp) if full_pp is not None else 0.0
+            if SETTINGS['debug_logging']:
+                sample.trace = {'shell': str(getattr(shell, 'kind', 'unknown')), 'layers': []}
             if shell is not None:
                 rand_val = getattr(shell, 'piercingPowerRandomization', None)
                 if rand_val is not None:
@@ -2749,6 +2757,12 @@ def hook_collect_debug_piercing_data(original, cls, *args, **kwargs):
                 max_pp_left = _positional(args, kwargs, 4, 'maxPPower', None)
                 piercing_pct = _positional(args, kwargs, 5, 'piercingPercent', None)
                 mat_info = _positional(args, kwargs, 6, 'matInfo', None)
+                if sample.trace is not None:
+                    sample.trace['layers'].append({
+                        'penetrationArmor': pen_armor, 'minPPower': min_pp_left,
+                        'maxPPower': max_pp_left, 'piercingPercent': piercing_pct,
+                        'vehicleDamageFactor': getattr(mat_info, 'vehicleDamageFactor', None),
+                    })
 
                 if pen_armor is None:
                     sample.ricochet = True
@@ -2765,13 +2779,51 @@ def hook_collect_debug_piercing_data(original, cls, *args, **kwargs):
                         obs_half = 0.5 * (float(max_pp_left) - float(min_pp_left))
                         if 0.0 < obs_half < (expected_half - 1.5):
                             use_bounds = True
+                    if sample.trace is not None:
+                        sample.trace['mainLayer'] = len(sample.trace['layers']) - 1
+                        sample.trace['method'] = 'bounds' if use_bounds else 'piercingPercent'
                     if use_bounds:
                         sample.probability = compute_probability_from_remaining_bounds(min_pp_left, max_pp_left, r)
+                        # Map the zero-residual threshold back to the original roll's mm scale.
+                        mid_left = 0.5 * (float(min_pp_left) + float(max_pp_left))
+                        sample.required_pp = max(0.0, sample.full_pp - mid_left * expected_half / obs_half)
                     else:
                         sample.probability = compute_penetration_probability(piercing_pct, r)
+                        sample.required_pp = (sample.full_pp * sample.piercing_percent / 100.0
+                                              if sample.piercing_percent is not None else None)
         except Exception:
             LOG_CURRENT_EXCEPTION()
     return original(cls, *args, **kwargs)
+
+
+# Keep penetration traces independent of the tint logger's cooldown. A transition
+# into a discrepant reading must be visible even during a rapid aim sweep.
+_last_pen_trace = {}
+
+
+def _log_penetration_trace(sample, marker_type, marker_state, previous, shot_result):
+    if sample.trace is None or sample.outcome != 'main_armor':
+        return
+    now = _now_clock()
+    direct = None
+    if sample.full_pp > 0:
+        direct = compute_penetration_probability(100.0 * sample.penetration_armor / sample.full_pp,
+                                                 sample.randomization)
+    discrepancy = direct is not None and abs(direct - sample.probability) >= 0.05
+    source = 'marker' if _LAST_SAMPLE_BY_MARKER.get(id(marker_state)) is sample else 'fallback'
+    fresh = sample is _LAST_SAMPLE and sample is not previous
+    key = (discrepancy, source, fresh)
+    last_time, last_key = _last_pen_trace.get(marker_type, (0, None))
+    if key == last_key and 0 <= now - last_time < (0.15 if discrepancy else 0.5):
+        return
+    _last_pen_trace[marker_type] = (now, key)
+    record = dict(sample.trace, marker=str(marker_type), source=source, fresh=fresh,
+                  shotResult=shot_result, sampleResult=sample.shot_result,
+                  fullPiercingPower=sample.full_pp, requiredPP=sample.required_pp,
+                  randomization=sample.randomization,
+                  probability=sample.probability, directProbability=direct,
+                  discrepancy=discrepancy, hud=_format_probability_text(sample))
+    _debug_log('PEN ' + json.dumps(record, separators=(',', ':'), default=str), force=True)
 
 
 def _get_plugin_is_colorblind(plugin):
@@ -2824,6 +2876,7 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
     try:
         gun_marker_state = _positional(args, kwargs, 1, 'gunMarkerState')
         support_markers_info = _positional(args, kwargs, 2, 'supportMarkersInfo')
+        previous = _LAST_SAMPLE
         shot_result = self._getShotResult(gun_marker_state, support_markers_info)
         sample = _LAST_SAMPLE_BY_MARKER.get(id(gun_marker_state), _LAST_SAMPLE)
         parent = getattr(self, '_parentObj', None)
@@ -2884,6 +2937,11 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
             # __setEnabled iterating self.__colors[shotResult] never KeyErrors.
             cache[marker_type] = shot_result
         RENDERER.update(sample, rgb, tier_label=tier_label)
+        if SETTINGS['debug_logging']:
+            try:
+                _log_penetration_trace(sample, marker_type, gun_marker_state, previous, shot_result)
+            except Exception:
+                LOG_CURRENT_EXCEPTION()
         return None
     except Exception:
         LOG_CURRENT_EXCEPTION()
@@ -2914,6 +2972,7 @@ def hook_on_become_player(original, self, *args, **kwargs):
     try:
         TINT_CONTROLLER.reset()
         _LAST_SAMPLE_BY_MARKER.clear()
+        _last_pen_trace.clear()
         RENDERER.hide()
     except Exception:
         LOG_CURRENT_EXCEPTION()
@@ -2925,6 +2984,7 @@ def hook_on_become_non_player(original, self, *args, **kwargs):
         _HUD_DRAG.end_drag(save=True)
         TINT_CONTROLLER.reset()
         _LAST_SAMPLE_BY_MARKER.clear()
+        _last_pen_trace.clear()
         RENDERER.destroy()
     except Exception:
         LOG_CURRENT_EXCEPTION()
@@ -3891,6 +3951,7 @@ def fini():
         _HUD_DRAG.uninstall()
         TINT_CONTROLLER.reset()
         _LAST_SAMPLE_BY_MARKER.clear()
+        _last_pen_trace.clear()
         RENDERER.destroy()
     finally:
         log('Unloaded.')

@@ -204,7 +204,7 @@ class PenetrationProbabilityMathTests(unittest.TestCase):
         s = self.mod.ShotProbabilitySample()
         s.outcome = 'main_armor'
         s.probability = 0.923
-        s.penetration_armor = 300.0
+        s.required_pp = 300.0
         s.full_pp = 340.0
 
         self.assertEqual(

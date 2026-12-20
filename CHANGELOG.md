@@ -10,14 +10,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
   - 在「指示器/文字」中可选「双向箭头」或「叉号与对勾」。两套战术符号在 Gameface 中均为矢量绘制，问号表示不确定，禁止符号表示无法击穿或跳弹。原战术符号用户保留高概率对勾。
 
 ### Changed / 变更
-- New installs use Vanilla Compatibility, High Contrast and 80/55/30/10% tiers, with percentage and armor/pen enabled. Existing settings are preserved.
-  - 首次安装默认使用原版准星兼容、高辨识度配色和 80/55/30/10% 五档阈值，开启百分比和等效装甲/穿深读数。升级保留已有设置。
+- New installs use Vanilla Compatibility, High Contrast and 80/55/30/10% tiers, with percentage and penetration details enabled. Existing settings are preserved.
+  - 首次安装默认使用原版准星兼容、高辨识度配色和 80/55/30/10% 五档阈值，开启百分比和穿深详情。升级保留已有设置。
 - Sharper Gameface indicator outlines, larger dots and an optional tactical backplate. Tier-based dimming now affects only the reticle.
   - 强化 Gameface 指示器描边，放大能量点，新增可选战术底板。按档位调整透明度仅影响准星。
 - Clarified in the English and Simplified Chinese settings and README that Modern HE keeps the stock penetration result, but vector mode can still change the reticle’s appearance. Penetration calculations are unchanged.
   - 更新中英文设置说明和 README，明确现代 HE 沿用原版击穿判定结果，但矢量模式仍可改变准星外观。击穿计算不变。
 
 ### Fixed / 修复
+- The indicator now shows required / initial penetration at the current range. The first number includes losses before the main armor, so a layered hit can read **8% (138/124)** instead of **8% (118/124)**. The penetration chance is unchanged.
+  - 指示器改为显示「等效穿深需求 / 当前距离的初始穿深」。前一个数值计入命中主装甲前的穿深损耗，例如多层装甲下的 **8% (118/124)** 现显示为 **8% (138/124)**。击穿率不变。
 - Indicator shadows now cover the full readout, including armor values, dots and tactical symbols, in battle and in the live preview.
   - 修复实战和预览中指示器阴影不完整的问题，阴影覆盖百分比、装甲读数、能量点和战术符号。
 - Preserved custom hex colors when saving settings. Fixed English threshold labels, automatic colorblind swatches, hollow crosshair sizing and the vanilla idle preview.

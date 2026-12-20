@@ -170,9 +170,13 @@ class HooksAndTintControllerTests(unittest.TestCase):
                     cls.__collectDebugPiercingData([], 20.0, 1.0, 235.0, 405.0, 5.88, _FakeMatInfo(0.0), 4)
                     return 2
                 armor = gunMarker['armor']
-                pp_pct = 100.0 + (armor - fullPP) / fullPP * 100.0
-                min_left = fullPP * (1.0 - shell.piercingPowerRandomization) - armor
-                max_left = fullPP * (1.0 + shell.piercingPowerRandomization) - armor
+                loss = gunMarker.get('loss', 0.0)
+                if loss:
+                    cls.__collectDebugPiercingData([], loss, 1.0, 0, 0, None, _FakeMatInfo(0.0), 4)
+                pp_pct = 100.0 + (armor + loss - fullPP) / fullPP * 100.0
+                span = gunMarker.get('span', fullPP * shell.piercingPowerRandomization)
+                min_left = fullPP - span - armor - loss
+                max_left = fullPP + span - armor - loss
                 res = 4 if pp_pct <= minPP else (3 if pp_pct < maxPP else 2)
                 cls.__collectDebugPiercingData([], armor, 1.0, min_left, max_left, pp_pct, _FakeMatInfo(1.0), res)
                 return res
@@ -240,6 +244,69 @@ class HooksAndTintControllerTests(unittest.TestCase):
         mod.HOOKS_INSTALLED = False
         mod.install_hooks()
         return mod, _CrosshairShotResults, ShotResultIndicatorPlugin
+
+    def test_trace_reports_hud_sample_and_layer_loss_without_changing_probability(self):
+        import json
+        mod, _, plugin_cls = self._load_with_fakes()
+        plugin = plugin_cls(_FakeContainer())
+        aim = plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged
+        logs = []
+        mod.LOG_WARNING = logs.append
+        mod._now_clock = lambda: 10.0
+        direct = {'armor': 118.0, 'full_pp': 124.0}
+        layered = dict(direct, loss=20.4)
+        aim(1, layered, None)
+        baseline = mod._LAST_SAMPLE.probability
+        self.assertFalse(any('[TPR_DEBUG] PEN ' in line for line in logs))
+        mod.SETTINGS.update(debug_logging=True, indicator_style='percent', show_armor_details=True)
+        aim(1, direct, None)
+        aim(1, layered, None)
+        self.assertEqual(mod._LAST_SAMPLE.probability, baseline)
+        aim(1, layered, None)
+        aim(2, dict(layered, span=22.0), None)
+        aim(1, {'mode': 'modern_he'}, None)
+        records = [json.loads(line.split(' PEN ', 1)[1]) for line in logs if '[TPR_DEBUG] PEN ' in line]
+        normal, discrepant, narrowed = records
+        self.assertEqual(normal['hud'], '72% (118/124)')
+        self.assertEqual(discrepant['hud'], '8% (138/124)')
+        self.assertAlmostEqual(discrepant['requiredPP'], 138.4)
+        self.assertEqual(discrepant['method'], 'piercingPercent')
+        self.assertTrue(discrepant['fresh'] and discrepant['discrepancy'])
+        self.assertEqual(discrepant['source'], 'marker')
+        self.assertEqual(discrepant['directProbability'], normal['probability'])
+        self.assertEqual(discrepant['fullPiercingPower'], 124.0)
+        self.assertEqual(discrepant['layers'][0]['penetrationArmor'], 20.4)
+        main = discrepant['layers'][discrepant['mainLayer']]
+        self.assertEqual(main['penetrationArmor'], 118.0)
+        self.assertAlmostEqual(main['piercingPercent'], 100.0 * 138.4 / 124.0)
+        self.assertAlmostEqual(main['minPPower'], -45.4)
+        self.assertAlmostEqual(main['maxPPower'], 16.6)
+        self.assertEqual(narrowed['method'], 'bounds')
+        self.assertLess(narrowed['probability'], baseline)
+        self.assertAlmostEqual(narrowed['requiredPP'], 124 + 14.4 * 31 / 22)
+        self.assertEqual(narrowed['hud'], '2% (144/124)')
+
+    def test_recorded_ap_readouts_use_client_percent_without_previous_layer_callbacks(self):
+        mod, _, _ = self._load_with_fakes()
+        mod.SETTINGS.update(debug_logging=False, show_armor_details=True, indicator_style='percent')
+        for full, armor, pct, low, high, expected in (
+            (124.46215616861979, 117.89528677917177, 110.79294383455236, -45, 17, '10% (138/124)'),
+            (123.47312350802952, 117.63625386772942, 111.47061802383162, -46, 16, '8% (138/123)'),
+        ):
+            sample = mod.ShotProbabilitySample()
+            sample.full_pp = full
+            mod._CAPTURE_STACK.append(sample)
+            try:
+                mod.hook_collect_debug_piercing_data(lambda *args: None, None, [], armor, 1.0,
+                                                     low, high, pct, _FakeMatInfo(), 3)
+            finally:
+                mod._CAPTURE_STACK.pop()
+            self.assertEqual(mod._format_probability_text(sample), expected)
+            self.assertAlmostEqual(sample.required_pp, armor + 20)
+            self.assertEqual(sample.penetration_armor, armor)
+            self.assertEqual(sample.probability, mod.compute_penetration_probability(pct))
+            dots = mod._format_probability_text(sample, {'indicator_style': 'percent_dots', 'show_armor_details': True})
+            self.assertTrue(dots.startswith(expected + ' '))
 
     def test_yellow_band_300_vs_380_updates_color_transform_smoothly(self):
         mod, _shot_cls, plugin_cls = self._load_with_fakes()

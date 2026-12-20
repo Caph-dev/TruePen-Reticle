@@ -264,7 +264,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         sample = mod.ShotProbabilitySample()
         sample.outcome = 'main_armor'
         sample.probability = 0.923
-        sample.penetration_armor = 300.0
+        sample.required_pp = 300.0
         sample.full_pp = 340.0
 
         mod.RENDERER.update(sample, (24, 255, 64), tier_label='tier5')

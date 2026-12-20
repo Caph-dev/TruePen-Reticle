@@ -75,9 +75,9 @@ class _FakeGamefaceNative(object):
     def load(self):
         pass
 
-    def update(self, text, hex_color, alpha_mul=1.0):
-        self.last_sample = (text, hex_color, alpha_mul)
-        self.updates.append((text, hex_color, alpha_mul))
+    def update(self, text, hex_color):
+        self.last_sample = (text, hex_color)
+        self.updates.append(self.last_sample)
         self.bounds = (900, 560, 1020, 600)
         return True
 
@@ -158,14 +158,14 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertEqual(len(fake_model.payloads), 1)
         first = fake_model.payloads[0]
         self.assertEqual(first['lang'], 'zh_cn')
-        self.assertEqual(first['reticleStyle'], 'vector_cross')
+        self.assertEqual(first['reticleStyle'], mod.SETTINGS['reticle_style'])
         self.assertTrue(first['reticleStyleLabel'])
         self.assertIn('vanillaGunTagType', first)
         self.assertEqual(first['reticleThickness'], 2)
         self.assertTrue(first['reticleOutline'])
         self.assertEqual(len(first['reticleIdleColor']), 3)
         self.assertEqual(len(first['tier5Colors']), 5)
-        self.assertFalse(first['showText'])
+        self.assertEqual(first['showText'], mod.SETTINGS['show_probability_text'])
 
         # Live settings change streams updated draft immediately (including float StepSlider index for text_font_size)
         api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {
@@ -174,6 +174,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
             'reticle_thickness': 3,
             'reticle_outline': False,
             'show_probability_text': True,
+            'text_backplate': True,
             'indicator_style': 3,  # 'percent_dots'
             'text_font_size': 7.0,  # index 7 -> 28px
             'alpha_by_tier': True,
@@ -186,6 +187,8 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         self.assertEqual(second['reticleThickness'], 3)
         self.assertFalse(second['reticleOutline'])
         self.assertTrue(second['showText'])
+        self.assertTrue(second['backplate'])
+        self.assertFalse(mod.SETTINGS['text_backplate'])
         self.assertEqual(second['indicatorStyle'], 'percent_dots')
         self.assertEqual(second['fontSize'], 28)
         self.assertTrue(second['alphaByTier'])
@@ -210,11 +213,28 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         mod.fini()
         self.assertNotIn(mod.MOD_ID, api.live_callbacks)
 
+    def test_backplate_toggle_republishes_layout_for_unchanged_shot(self):
+        mod = self._load_mod()
+        mod.BigWorld = type('Screen', (), {'screenWidth': lambda: 1920, 'screenHeight': lambda: 1080})
+        mod.SETTINGS.update(text_backplate=False, text_alpha=0.75, alpha_by_tier=True)
+        frames = []
+        hud = mod._GamefaceProbHud.__new__(mod._GamefaceProbHud)
+        hud.deadline = hud.last_layout = hud.last_sample = None
+        hud.bounds = (900, 560, 1020, 600)
+        hud.scale = type('Scale', (), {'get': lambda: 1})
+        hud.model = type('Model', (), {'publish': lambda layout, shot: frames.append((layout, shot))})
+        for enabled in (False, True, True, False):
+            mod.SETTINGS['text_backplate'] = enabled
+            hud.update('5%', '#D62872')
+        self.assertEqual([layout['backplate'] for layout, shot in frames], [False, True, False])
+        self.assertEqual([layout['alpha'] for layout, shot in frames], [0.75] * 3)
+
     def test_battle_gameface_hud_render_hit_bounds_and_fallback(self):
         mod = self._load_mod(aslain_api=None, client_lang='en')
         mod.BigWorld = type('FakeBW', (object,), {'screenWidth': staticmethod(lambda: 1920), 'screenHeight': staticmethod(lambda: 1080)})
         mod.SETTINGS['show_probability_text'] = True
         mod.SETTINGS['indicator_style'] = 'percent_dots'
+        mod.SETTINGS['show_armor_details'] = True
 
         created = []
 
@@ -231,9 +251,9 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         sample.penetration_armor = 300.0
         sample.full_pp = 340.0
 
-        mod.RENDERER.update(sample, (24, 255, 64), tier_label='tier5', alpha_mul=0.88)
+        mod.RENDERER.update(sample, (24, 255, 64), tier_label='tier5')
         self.assertEqual(len(created), 1)
-        self.assertEqual(created[0].updates[-1], ('92% ●●●●●', '#18FF40', 0.88))
+        self.assertEqual(created[0].updates[-1], ('92% (300/340) ●●●●●', '#18FF40'))
         self.assertTrue(mod.RENDERER.is_point_over_hud(950, 580))
         self.assertFalse(mod.RENDERER.is_point_over_hud(200, 200))
 

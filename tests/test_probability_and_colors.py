@@ -220,7 +220,7 @@ class PenetrationProbabilityMathTests(unittest.TestCase):
             '✓✓',
         )
         self.assertEqual(
-            self.mod._format_probability_text(s, {'indicator_style': 'percent_dots'}, tier_label='tier5'),
+            self.mod._format_probability_text(s, {'indicator_style': 'percent_dots', 'show_armor_details': False}, tier_label='tier5'),
             '92% ●●●●●',
         )
         s_zero = self.mod.ShotProbabilitySample()

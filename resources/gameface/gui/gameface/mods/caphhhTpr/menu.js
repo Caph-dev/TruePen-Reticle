@@ -52,18 +52,15 @@
         return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function updateLabelTextNodes(node, patterns) {
+    function updateLabelTextNodes(node, pattern, replaceRange) {
         for (var i = 0; i < node.childNodes.length; i++) {
             var child = node.childNodes[i];
             if (child.nodeType === 3) {
                 var txt = child.nodeValue;
-                var updated = txt;
-                for (var p = 0; p < patterns.length; p++) {
-                    updated = updated.replace(patterns[p].re, patterns[p].rep);
-                }
+                var updated = txt.replace(pattern, replaceRange);
                 if (updated !== txt) child.nodeValue = updated;
             } else if (child.nodeType === 1) {
-                updateLabelTextNodes(child, patterns);
+                updateLabelTextNodes(child, pattern, replaceRange);
             }
         }
     }
@@ -84,21 +81,14 @@
             tg + '%\u2013' + Math.max(tg, th - 1) + '%',
             th + '%\u2013100%'
         ];
-        var patterns = [];
-        for (var t = 0; t < 5; t++) {
-            var esc = escapeRegExp(cur.tierNames[t]);
-            patterns.push({
-                re: new RegExp('(' + esc + '\\s+>=\\s*\\()\\d+%[\u2013-]\\d+%(\\))', 'g'),
-                rep: '$1' + ranges[t] + '$2'
-            });
-            patterns.push({
-                re: new RegExp('(' + esc + '\\s+)\\d+%[\u2013-]\\d+%', 'g'),
-                rep: '$1' + ranges[t]
-            });
+        var names = cur.tierNames.map(escapeRegExp).join('|');
+        var pattern = new RegExp('(' + names + ')(\\s+(?:>=\\s*\\()?)\\d+%[\u2013-]\\d+%', 'g');
+        function replaceRange(match, name, separator) {
+            return name + separator + ranges[cur.tierNames.indexOf(name)];
         }
         var labels = root.querySelectorAll('.mm-comp-label');
         for (var j = 0; j < labels.length; j++) {
-            updateLabelTextNodes(labels[j], patterns);
+            updateLabelTextNodes(labels[j], pattern, replaceRange);
         }
     }
 

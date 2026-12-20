@@ -130,7 +130,7 @@ class AslainMenuAndI18nTests(unittest.TestCase):
         self.assertEqual(tabs, set(['准星配色', '概率阈值', '自定义 5 档色', '指示器/文字', '方案图鉴']))
         reticle_by_var = dict((c.get('varName'), c) for c in (tpl['column1'] + tpl['column2']) if c.get('tab') == '准星配色' and c.get('varName'))
         self.assertIn('reticle_style', reticle_by_var)
-        self.assertEqual(reticle_by_var['reticle_style']['value'], 0)
+        self.assertEqual(mod.RETICLE_STYLE_OPTIONS[reticle_by_var['reticle_style']['value']], mod.SETTINGS['reticle_style'])
         for vkey in ('reticle_size', 'reticle_thickness', 'reticle_outline', 'reticle_idle_color'):
             self.assertEqual(reticle_by_var[vkey]['masterVarName'], 'reticle_style')
             self.assertEqual(reticle_by_var[vkey]['masterValue'], [0, 1, 2, 3, 4])

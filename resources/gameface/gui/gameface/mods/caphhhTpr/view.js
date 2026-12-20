@@ -50,7 +50,6 @@
             }
             state.text = values.text;
             state.color = values.color;
-            state.alphaMul = values.alphaMul === undefined ? 1.0 : values.alphaMul;
             window.CaphTprHud.presentHud(canvas, state, report);
         } catch (error) {
             stopped = true;

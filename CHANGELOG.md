@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-21
+
+### Changed / 变更
+- New installs use Vanilla Compatibility, High Contrast and 80/55/30/10% tiers, with percentage and armor/pen enabled. Existing settings are preserved.
+  - 首次安装默认使用原版准星兼容、高辨识度配色和 80/55/30/10% 五档阈值，开启百分比和等效装甲/穿深读数。升级保留已有设置。
+- Sharper Gameface indicator outlines, larger dots and an optional tactical backplate. Tier-based dimming now affects only the reticle.
+  - 强化 Gameface 指示器描边，放大能量点，新增可选战术底板。按档位调整透明度仅影响准星。
+- Clarified in the English and Simplified Chinese settings and README that Modern HE keeps the stock penetration result, but vector mode can still change the reticle’s appearance. Penetration calculations are unchanged.
+  - 更新中英文设置说明和 README，明确现代 HE 沿用原版击穿判定结果，但矢量模式仍可改变准星外观。击穿计算不变。
+
+### Fixed / 修复
+- Preserved custom hex colors when saving settings. Fixed English threshold labels, automatic colorblind swatches, hollow crosshair sizing and the vanilla idle preview.
+  - 保存设置时保留自定义 Hex 颜色，修正英文阈值标签、自动色盲配色图例、中空十字尺寸和原版准星空闲预览。
+- Matched gradient opacity to the preview, separated zero from low chances in standard native frames and fixed legacy HUD color and shadow updates.
+  - 渐变模式透明度与预览一致，标准原版色帧区分零概率和低概率，修正旧版 HUD 的颜色与阴影刷新。
+- Aslain now shows armor details only for percentage styles and clarifies which settings are kept on reset.
+  - Aslain 菜单仅在百分比样式下显示装甲读数选项，并明确恢复默认时保留总开关和指示器位置。
+
 ## [0.2.1] - 2026-12-20
 
 ### Fixed / 修复

@@ -7,24 +7,24 @@
     var SQRT2 = Math.SQRT2;
 
     var DEFAULT_GRADIENT_STOPS = [
-        [0.000, [255, 28, 28]],
-        [0.200, [255, 92, 16]],
-        [0.500, [255, 190, 0]],
-        [0.750, [212, 255, 16]],
-        [0.935, [28, 255, 64]],
-        [1.000, [20, 255, 76]]
+        [0.000, [214, 40, 114]],
+        [0.220, [255, 48, 32]],
+        [0.500, [255, 230, 0]],
+        [0.750, [156, 255, 26]],
+        [0.935, [0, 245, 160]],
+        [1.000, [0, 255, 178]]
     ];
 
-    var DEFAULT_TIER5 = [[255, 28, 28], [255, 96, 16], [255, 196, 0], [192, 255, 24], [24, 255, 64]];
-    var DEFAULT_TIER3 = [[255, 28, 28], [255, 184, 0], [28, 255, 64]];
+    var DEFAULT_TIER5 = [[214, 40, 114], [255, 48, 32], [255, 230, 0], [156, 255, 26], [0, 245, 160]];
+    var DEFAULT_TIER3 = [DEFAULT_TIER5[1], DEFAULT_TIER5[2], DEFAULT_TIER5[4]];
 
     var NATIVE_FRAME_RGB = {
-        green: [74, 235, 64],
-        yellow: [255, 220, 64],
-        orange: [255, 150, 0],
-        red: [240, 32, 32],
-        pink: [236, 148, 242],
-        purple: [156, 138, 255]
+        green: [58, 224, 58],
+        yellow: [242, 222, 52],
+        orange: [255, 132, 32],
+        red: [236, 48, 48],
+        pink: [242, 146, 238],
+        purple: [168, 72, 255]
     };
 
     var TIER_ALPHAS = {
@@ -36,8 +36,7 @@
         tier5: 1.00,
         red: 0.68,
         yellow: 0.88,
-        green: 1.00,
-        gradient: 1.00
+        green: 1.00
     };
 
     var TIER_DOTS = {
@@ -124,9 +123,9 @@
         var distinctZero = !!cfg.distinctZero;
         var isCbPalette = !!cfg.isCbPalette;
         var pct = clamp(prob, 0, 1) * 100.0;
-        var tHigh = Number(cfg.tierHigh || 90);
-        var tGood = Number(cfg.tierGood || 65);
-        var tMid = Number(cfg.tierMid || 35);
+        var tHigh = Number(cfg.tierHigh || 80);
+        var tGood = Number(cfg.tierGood || 55);
+        var tMid = Number(cfg.tierMid || 30);
         var tLow = Number(cfg.tierLow || 10);
         var gThr = Number(cfg.greenThreshold || 75);
         var rThr = Number(cfg.redThreshold || 25);
@@ -144,8 +143,7 @@
             else if (pct >= tHigh) frame = 'green';
             else if (pct >= tGood) frame = 'yellow';
             else if (pct >= tMid) frame = 'orange';
-            else if (pct >= tLow) frame = 'red';
-            else frame = distinctZero ? 'purple' : 'red';
+            else frame = 'red';
         } else {
             if (mode === 'tiers_3') frame = (pct >= gThr) ? 'yellow' : ((pct > rThr) ? 'pink' : 'purple');
             else if (pct >= tGood) frame = 'yellow';
@@ -155,7 +153,7 @@
 
         var rgb, label;
         if (distinctZero && (isZeroSpecial || prob <= 0.0005)) {
-            rgb = (mode === 'native_frames') ? (NATIVE_FRAME_RGB[frame] || NATIVE_FRAME_RGB.purple) : (cfg.zeroColor || [176, 72, 255]);
+            rgb = (mode === 'native_frames') ? (NATIVE_FRAME_RGB[frame] || NATIVE_FRAME_RGB.purple) : (cfg.zeroColor || [140, 96, 255]);
             label = 'zero';
         } else if (mode === 'tiers_5') {
             var c5 = (cfg.tier5Colors && cfg.tier5Colors.length === 5) ? cfg.tier5Colors : DEFAULT_TIER5;
@@ -183,7 +181,7 @@
         if (style === 'dots') return TIER_DOTS[label] || '●●●○○';
         if (style === 'symbols') return TIER_SYMBOLS[label] || '?';
         var txt = pctInt + '%';
-        if (cfg.showArmor && !isRicochet) {
+        if (cfg.showArmor !== false && !isRicochet) {
             txt = pctInt + '% (' + curArmor + '/340)';
         }
         if (style === 'percent_dots') {
@@ -216,7 +214,7 @@
 
     function tokenWidth(ctx, tok, size) {
         if (tok.type === 'text') return Math.ceil(ctx.measureText(tok.val).width);
-        if (tok.type === 'dot_full' || tok.type === 'dot_empty') return size * 0.72;
+        if (tok.type === 'dot_full' || tok.type === 'dot_empty') return size * 0.84;
         if (tok.type === 'check') return size * 0.78;
         if (tok.type === 'ricochet') return size * 0.90;
         return 0;
@@ -225,23 +223,23 @@
     function drawVectorGlyph(ctx, type, gx, gy, size, colorHex, outlineW) {
         var r;
         if (type === 'dot_full') {
-            r = Math.max(2.5, size * 0.27);
+            r = size * 0.30;
             ctx.beginPath();
             ctx.arc(gx, gy, r, 0, Math.PI * 2);
+            ctx.lineWidth = outlineW * 0.8;
+            ctx.strokeStyle = '#000000';
+            ctx.stroke();
             ctx.fillStyle = colorHex || '#FFFFFF';
             ctx.fill();
-            ctx.lineWidth = Math.max(1.2, outlineW * 0.55);
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
-            ctx.stroke();
         } else if (type === 'dot_empty') {
-            r = Math.max(2.3, size * 0.25);
+            r = size * 0.25;
             ctx.beginPath();
             ctx.arc(gx, gy, r, 0, Math.PI * 2);
-            ctx.lineWidth = Math.max(2.6, size * 0.20);
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.lineWidth = Math.max(2.6, size * 0.26);
+            ctx.strokeStyle = '#000000';
             ctx.stroke();
             ctx.lineWidth = Math.max(1.2, size * 0.10);
-            ctx.strokeStyle = 'rgba(220, 228, 238, 0.55)';
+            ctx.strokeStyle = 'rgba(220, 228, 238, 0.70)';
             ctx.stroke();
         } else if (type === 'check') {
             var cw = size * 0.30;
@@ -252,8 +250,8 @@
             ctx.moveTo(gx - cw, gy + ch * 0.1);
             ctx.lineTo(gx - cw * 0.2, gy + ch);
             ctx.lineTo(gx + cw, gy - ch);
-            ctx.lineWidth = Math.max(3.6, outlineW * 1.1);
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.lineWidth = Math.max(2.0, size * 0.16) + outlineW * 0.8;
+            ctx.strokeStyle = '#000000';
             ctx.stroke();
             ctx.lineWidth = Math.max(2.0, size * 0.16);
             ctx.strokeStyle = colorHex || '#FFFFFF';
@@ -266,8 +264,8 @@
             ctx.arc(gx, gy, r, 0, Math.PI * 2);
             ctx.moveTo(gx - d, gy + d);
             ctx.lineTo(gx + d, gy - d);
-            ctx.lineWidth = Math.max(3.4, outlineW * 1.0);
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.lineWidth = Math.max(1.8, size * 0.13) + outlineW * 0.8;
+            ctx.strokeStyle = '#000000';
             ctx.stroke();
             ctx.lineWidth = Math.max(1.8, size * 0.13);
             ctx.strokeStyle = colorHex || '#FFFFFF';
@@ -295,10 +293,23 @@
         return totalW;
     }
 
-    function drawHudText(ctx, text, cx, cy, fontSize, colorHex, alpha, shadow, align, isZh) {
+    function drawBackplate(ctx, x, y, w, h, radius) {
+        // Gameface supports arc(), but not Canvas roundRect().
+        var q = Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(x + w - radius, y + radius, radius, -q, 0);
+        ctx.arc(x + w - radius, y + h - radius, radius, 0, q);
+        ctx.arc(x + radius, y + h - radius, radius, q, 2 * q);
+        ctx.arc(x + radius, y + radius, radius, 2 * q, 3 * q);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(5, 9, 14, 0.68)';
+        ctx.fill();
+    }
+
+    function drawHudText(ctx, text, cx, cy, fontSize, colorHex, alpha, shadow, backplate, isZh) {
         if (!text) return null;
-        var size = clamp(Number(fontSize) || 16, 8, 48);
-        var outlineW = Math.max(2.0, size * 0.16);
+        var size = clamp(Number(fontSize) || 24, 8, 48);
+        var outlineW = Math.max(2.2, size * 0.21);
         ctx.save();
         ctx.font = fontSpec(700, size, isZh);
         ctx.textAlign = 'left';
@@ -313,14 +324,18 @@
             widths.push(tw);
             totalW += tw;
         }
-        var textW = Math.max(20, Math.ceil(totalW));
-        var textH = Math.ceil(size * 1.25);
-        var startX = (align === 'right') ? (cx - totalW) : (cx - totalW * 0.5);
+        var textW = Math.ceil(totalW);
+        var textH = Math.ceil(size * (backplate ? 1.5 : 1.25));
+        var startX = Math.round(cx - totalW * 0.5);
         var centerX = startX + totalW * 0.5;
+        var inset = backplate ? Math.ceil(size * 0.36) : 0;
+        if (backplate) {
+            drawBackplate(ctx, startX - inset, cy - textH * 0.5, textW + 2 * inset, textH, size * 0.24);
+        }
 
         if (shadow) {
             ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-            ctx.shadowBlur = 4;
+            ctx.shadowBlur = 1;
             ctx.shadowOffsetX = 1;
             ctx.shadowOffsetY = 1;
         }
@@ -332,7 +347,7 @@
             if (tok.type === 'text') {
                 ctx.lineWidth = outlineW;
                 ctx.lineJoin = 'round';
-                ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+                ctx.strokeStyle = '#000000';
                 ctx.strokeText(tok.val, cursorX, cy);
                 ctx.shadowColor = 'transparent';
                 ctx.fillStyle = colorHex || '#FFFFFF';
@@ -345,7 +360,7 @@
         }
         ctx.restore();
 
-        var padX = 10, padY = 6;
+        var padX = Math.max(10, inset), padY = 6;
         return {
             left: Math.floor(centerX - textW * 0.5 - padX),
             top: Math.floor(cy - textH * 0.5 - padY),
@@ -363,8 +378,7 @@
 
         var cx = Math.round(canvas.width * (0.5 + (Number(state.x) || 0)));
         var cy = Math.round(canvas.height * (0.5 + (Number(state.y) || 0)));
-        var effectiveAlpha = clamp((Number(state.alpha) || 0.95) * (state.alphaMul === undefined ? 1.0 : Number(state.alphaMul)), 0.08, 1.0);
-        var box = drawHudText(ctx, state.text, cx, cy, state.fontSize, state.color, effectiveAlpha, state.shadow);
+        var box = drawHudText(ctx, state.text, cx, cy, state.fontSize, state.color, state.alpha, state.shadow, state.backplate);
         if (onBounds && box) onBounds(box);
     }
 
@@ -403,7 +417,7 @@
     }
 
     function drawPreviewReticle(ctx, cx, cy, style, size, thick, outline, colorHex, alpha, cfg) {
-        var sc = clamp(Number(size) || 1.0, 0.6, 2.0);
+        var sc = clamp(Number(size) || 0.8, 0.6, 2.0);
         var t = clamp(Math.round(Number(thick) || 2), 1, 4);
         var useOutline = (outline === undefined) ? true : !!outline;
         var op = 1.0;
@@ -422,8 +436,8 @@
             ctx.fillRect(cx - ht, cy - arm, t, arm * 2);
             ctx.fillRect(cx - arm, cy - ht, arm * 2, t);
         } else if (style === 'vector_cross_gap') {
-            var armG = Math.max(9, Math.min(28, Math.round(15 * sc)));
-            var gap = Math.max(3, Math.round(4 * sc));
+            var armG = Math.round(15 * sc);
+            var gap = Math.round(4 * sc);
             var seg = Math.max(4, armG - gap);
             var htG = t * 0.5;
             var dotG = Math.max(1.2, t * 0.65);
@@ -599,7 +613,9 @@
         var curProb = (isRicochet || isIdle) ? 0.0 : penetrationProb(curRatio, 0.25);
         var curEv = evaluateSample(curProb, isRicochet, cfg);
         var idleRgb = (cfg.reticleIdleColor && cfg.reticleIdleColor.length === 3) ? cfg.reticleIdleColor : [245, 248, 255];
-        var idleHex = rgbToHex(idleRgb);
+        var retStyle = cfg.reticleStyle || 'vanilla';
+        var vanilla = retStyle === 'vanilla';
+        var idleHex = vanilla ? '#FFFFFF' : rgbToHex(idleRgb);
         var curHex = isIdle ? idleHex : rgbToHex(curEv.rgb);
         var retAlpha = isIdle ? 1.0 : curEv.alphaMul;
         var pctInt = Math.round(curProb * 100);
@@ -642,7 +658,6 @@
         ctx.stroke();
 
         // Live 1:1 scale reticle at center of aiming circle
-        var retStyle = cfg.reticleStyle || 'vector_cross';
         drawPreviewReticle(
             ctx, retCx, retCy,
             retStyle, cfg.reticleSize, cfg.reticleThickness, cfg.reticleOutline,
@@ -653,11 +668,10 @@
         // Scales proportionally across the full 12..32 fontSize range, only fitting if wider than viewport.
         var indCy = vpY + 95;
         var hudTxt = formatIndicatorText(pctInt, curArmor, isRicochet, curEv.label, cfg);
-        var indAlpha = clamp((Number(cfg.textAlpha) || 0.95) * curEv.alphaMul, 0.12, 1.0);
-        var rawFont = clamp(Number(cfg.fontSize) || 16, 10, 36);
+        var rawFont = clamp(Number(cfg.fontSize) || 24, 10, 36);
         var desiredFont = clamp(rawFont * 0.72, 8.5, 24);
         var measuredW = measureHudWidth(ctx, hudTxt, desiredFont, isZh);
-        var maxTextW = vpW - 10;
+        var maxTextW = vpW - 10 - (cfg.backplate ? 2 * Math.ceil(desiredFont * 0.36) : 0);
         var vpFont = (measuredW > maxTextW && measuredW > 0)
             ? Math.max(8.5, desiredFont * (maxTextW / measuredW))
             : desiredFont;
@@ -668,11 +682,11 @@
             ctx.font = fontSpec(600, 10, isZh);
             ctx.fillStyle = 'rgba(180, 196, 216, 0.65)';
             ctx.fillText(isZh ? '未瞄准敌车（空闲态）' : 'Off Target (Idle)', retCx, indCy);
-        } else if (cfg.showText) {
-            drawHudText(ctx, hudTxt, retCx, indCy, vpFont, curHex, indAlpha, cfg.textShadow, 'center', isZh);
+        } else if (cfg.showText !== false) {
+            drawHudText(ctx, hudTxt, retCx, indCy, vpFont, curHex, cfg.textAlpha, cfg.textShadow, cfg.backplate, isZh);
         } else {
             // Show subtle ghost preview of indicator style even when HUD toggle is OFF
-            drawHudText(ctx, hudTxt, retCx, indCy - 4, Math.min(vpFont, 12.5), curHex, 0.28, false, 'center', isZh);
+            drawHudText(ctx, hudTxt, retCx, indCy - 4, Math.min(vpFont, 12.5), curHex, 0.28, false, false, isZh);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.font = fontSpec(600, 9, isZh);
@@ -713,7 +727,8 @@
         ctx.font = fontSpec(600, 11, isZh);
         ctx.fillStyle = 'rgba(222, 232, 244, 0.90)';
         var armorLine = isIdle
-            ? (isZh ? '空闲态显示自定义空闲色' : 'Idle state uses idle color')
+            ? (vanilla ? (isZh ? '空闲态跟随原版准星' : 'Idle follows game reticle')
+                       : (isZh ? '空闲态显示自定义空闲色' : 'Idle state uses idle color'))
             : (isRicochet
                 ? (isZh ? '340 穿 · 强制跳弹 / 0%' : '340 pen · Ricochet / 0%')
                 : (isZh ? ('340 穿 vs ' + curArmor + ' 等效') : ('340 pen vs ' + curArmor + 'mm')));
@@ -735,7 +750,7 @@
         if (retStyle === 'vanilla') {
             specLine = isZh ? '原版样式 · 多底帧防偏色' : 'Vanilla Shape · Multi-Frame';
         } else {
-            var szTxt = (Number(cfg.reticleSize) || 1.0).toFixed(1) + 'x';
+            var szTxt = (Number(cfg.reticleSize) || 0.8).toFixed(1) + 'x';
             var thTxt = Math.round(Number(cfg.reticleThickness) || 2) + 'px';
             var olTxt = (cfg.reticleOutline === false) ? (isZh ? '无描边' : 'No Outline') : (isZh ? '黑描边' : 'Outline');
             specLine = szTxt + ' · ' + thTxt + ' · ' + olTxt;
@@ -747,14 +762,16 @@
         ctx.fillText(shortLabel(cfg.modeLabel || cfg.mode, isZh ? 12 : 21), infoX, vpY + 93);
 
         // Idle swatch + indicator size readout at bottom of info panel
-        ctx.fillStyle = idleHex;
-        ctx.fillRect(infoX, vpY + 104, 9, 9);
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(infoX + 0.5, vpY + 104.5, 8, 8);
+        if (!vanilla) {
+            ctx.fillStyle = idleHex;
+            ctx.fillRect(infoX, vpY + 104, 9, 9);
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(infoX + 0.5, vpY + 104.5, 8, 8);
+        }
         ctx.fillStyle = 'rgba(165, 180, 198, 0.82)';
         ctx.font = fontSpec(400, 10, isZh);
-        var indStateTxt = cfg.showText
+        var indStateTxt = cfg.showText !== false
             ? (isZh ? ('空闲 · 字号 ' + rawFont + 'px') : ('Idle · HUD ' + rawFont + 'px'))
             : (isZh ? '空闲 · 指示器已关' : 'Idle · HUD Off');
         ctx.fillText(indStateTxt, infoX + 14, vpY + 109);

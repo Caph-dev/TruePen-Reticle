@@ -12,8 +12,8 @@ with true normal-distribution penetration probability coloring:
   - Standard & colorblind palettes (auto-follows in-game colorblind setting)
   - Calibrated Scaleform ColorTransform tinting on the vanilla GunMarker.gunTag
     with automatic fallback to built-in multi-frame colors (green/yellow/orange/red/purple)
-  - Leaves Modern HE completely untouched (vanilla semantics preserved)
-  - Optional minimalist probability (%) HUD near the crosshair (OFF by default)
+  - Preserves the vanilla Modern HE penetration result even with a vector reticle
+  - High-contrast probability and armor/penetration HUD with optional backplate
 
 Compatible with embedded Python 2.7 (WoT client) and Python 3 (offline tests).
 """
@@ -135,7 +135,7 @@ else:
 
 MOD_ID = 'caphhh.truePenReticle'
 MOD_NAME = 'TruePen Reticle'
-MOD_VERSION = '0.2.1'
+MOD_VERSION = '0.3.0'
 LOG_PREFIX = '[TruePenReticle] '
 
 CONFIG_RELATIVE_PATH = os.path.join('mods', 'configs', 'TruePenReticle', 'config.json')
@@ -159,7 +159,7 @@ _LANGUAGE_NATIVE_NAMES = {
 _LOCALIZATION = {
     'en': {
         'mod_name': 'TruePen Reticle',
-        'mod_desc': 'Colors the armor penetration reticle using exact normal-distribution penetration probability (AP/APCR/HEAT/Legacy HE). Modern HE stays vanilla.',
+        'mod_desc': 'Colors the reticle by penetration probability calculated from the normal distribution (AP/APCR/HEAT/Legacy HE). Modern HE keeps the stock penetration result, but vector mode can still change the reticle’s appearance.',
         'tab_reticle': 'Reticle Color',
         'tab_thresholds': 'Thresholds',
         'tab_custom_colors': '5-Tier Colors',
@@ -190,12 +190,12 @@ _LOCALIZATION = {
         'reticle_idle_color': 'Idle color (off target)',
         'reticle_idle_color_tip': 'Vector reticle color when not aiming at an enemy tank.',
         'distinct_zero_color': 'Distinct color for 0% / forced ricochet / crit-only',
-        'distinct_zero_color_tip': 'Highlights guaranteed non-damaging hits (0% pen, auto-ricochet, or external module only) in a separate color.',
+        'distinct_zero_color_tip': 'Highlights 0%, forced ricochets and module-only hits. Colorblind native frames share the low-probability color.',
         'alpha_by_tier': 'Dual-code opacity by tier (low prob dimmer)',
-        'alpha_by_tier_tip': 'Slightly dims low-probability tiers while keeping high-probability tiers crisp and opaque.',
-        'reset_defaults': 'Reset all settings to defaults',
+        'alpha_by_tier_tip': 'Dims the reticle at low probabilities. Indicator opacity is independent.',
+        'reset_defaults': 'Keep master switch and HUD positions',
         'reset_defaults_btn': 'Reset Defaults',
-        'info_mechanics': 'Vanilla yellow spans 6.5%-93.5% pen chance (sigma = 8.25%). Modern HE is untouched.',
+        'info_mechanics': 'Vanilla yellow spans 6.5%-93.5% pen chance (sigma = 8.25%). For Modern HE, vector mode can change the reticle’s appearance without changing the stock penetration result.',
         'tier5_section': '5-Tier & Built-in Multi-Frame cutoffs',
         'tier5_presets': '4-cutoff presets',
         'tier5_preset_balanced': '90/65/35/10',
@@ -228,13 +228,15 @@ _LOCALIZATION = {
         'green_threshold': 'Green threshold >=',
         'red_threshold': 'Red threshold <=',
         'show_probability_text': 'Show indicator near reticle',
-        'show_probability_text_tip': 'Off by default for a clean reticle-only experience. Supports Ctrl + Left Drag.',
+        'show_probability_text_tip': 'Drag with Ctrl + left mouse button in battle. Turn off to show only the reticle.',
         'indicator_style': 'Indicator style',
         'indicator_style_tip': 'Percent (92%), 5-dot energy bar, tactical symbols (double-check / check / ? / × / —), or Percent + Dots.',
         'show_armor_details': 'Include effective armor / pen (e.g. 92% 300/340)',
         'text_font_size': 'Indicator size',
         'text_alpha': 'Indicator opacity',
         'text_shadow': 'Draw text shadow',
+        'text_backplate': 'Tactical backplate',
+        'text_backplate_tip': 'Adds a translucent dark background behind the outlined indicator (Gameface).',
         'disable_dragging': 'Lock indicator position (disable Ctrl+Drag)',
         'reset_position': 'Indicator position',
         'reset_position_btn': 'Reset Arcade & Sniper Position',
@@ -258,12 +260,12 @@ _LOCALIZATION = {
         'opt_dots': '5-Dot Energy Bar (5 circles)',
         'opt_symbols': 'Tactical Symbols (check / ? / × / —)',
         'opt_percent_dots': 'Percent + 5-Dot Bar',
-        'opt_vector_cross': 'HD Vector Crosshair (Recommended)',
+        'opt_vector_cross': 'HD Vector Crosshair',
         'opt_vector_cross_gap': 'Tactical Hollow Crosshair (Gap + Dot)',
         'opt_vector_dot': 'Precision Center Dot',
         'opt_vector_circle': 'Tactical Circle + Dot',
         'opt_vector_chevron': 'A-Shape Chevron',
-        'opt_vanilla': 'Vanilla Reticle (Improved Tint Compat)',
+        'opt_vanilla': 'Vanilla Compatibility (Default)',
         'col_preset': 'Use Palette Default',
         'col_emerald': 'Emerald Green',
         'col_cyan_green': 'Mint / Cyan-Green',
@@ -281,7 +283,7 @@ _LOCALIZATION = {
     },
     'zh_cn': {
         'mod_name': '精算击穿准星',
-        'mod_desc': '基于正态分布精确计算击穿概率并动态着色准星（仅改造 AP/APCR/HEAT/传统 HE，现代 HE 保持原版逻辑）。',
+        'mod_desc': '基于正态分布精确计算击穿概率并动态着色准星（AP/APCR/HEAT/传统 HE）。现代 HE 沿用原版击穿判定结果，但矢量模式仍可改变准星外观。',
         'tab_reticle': '准星配色',
         'tab_thresholds': '概率阈值',
         'tab_custom_colors': '自定义 5 档色',
@@ -312,12 +314,12 @@ _LOCALIZATION = {
         'reticle_idle_color': '未瞄准敌车时颜色',
         'reticle_idle_color_tip': '矢量准星在空闲状态（未指敌方坦克）下的显示颜色。',
         'distinct_zero_color': '0% / 强制跳弹 / 仅坏模块单独高亮',
-        'distinct_zero_color_tip': '开启后，强制跳弹、0% 击穿率和只击穿不掉血外部模块会用独立颜色与极低概率区分。',
+        'distinct_zero_color_tip': '高亮 0%、强制跳弹和仅损伤外部模块的命中。色盲原版色帧下与低概率共用颜色。',
         'alpha_by_tier': '颜色 + 透明度双编码（低概率略暗淡）',
-        'alpha_by_tier_tip': '开启后，极低/偏低档位略微半透明降噪，高概率与稳穿档保持 100% 高亮清晰。',
-        'reset_defaults': '恢复默认设置',
-        'reset_defaults_btn': '恢复全部默认',
-        'info_mechanics': '原版黄准星覆盖 6.5%~93.5% 击穿率（σ=8.25%）。现代 HE 保持原版逻辑不变。',
+        'alpha_by_tier_tip': '低击穿率时降低准星的不透明度。指示器不透明度单独设置，不随档位变化。',
+        'reset_defaults': '保留总开关和指示器位置',
+        'reset_defaults_btn': '恢复默认设置',
+        'info_mechanics': '原版黄准星覆盖 6.5%~93.5% 击穿率（σ=8.25%）。使用现代 HE 时，矢量模式可改变准星外观，不影响原版击穿判定结果。',
         'tier5_section': '5 档色阶 / 原版内置多色帧分界线',
         'tier5_presets': '4 档分界预设',
         'tier5_preset_balanced': '90/65/35/10',
@@ -349,14 +351,16 @@ _LOCALIZATION = {
         'reset_custom_colors_btn': '恢复为当前预设默认色',
         'green_threshold': '亮绿阈值 >=',
         'red_threshold': '亮红阈值 <=',
-        'show_probability_text': '在准星旁显示击穿指示器（默认关）',
-        'show_probability_text_tip': '默认关闭以保持纯净准星；开启后支持 Ctrl+左键拖动位置。',
+        'show_probability_text': '在准星旁显示击穿指示器',
+        'show_probability_text_tip': '战斗中按住 Ctrl + 鼠标左键拖动位置。关闭后仅显示准星。',
         'indicator_style': '指示器样式',
         'indicator_style_tip': '百分比（92%）、5 格能量点（圆点）、战术符号（对勾 / ? / × / — / 跳弹）或 百分比 + 能量点。',
         'show_armor_details': '百分比附带等效装甲/穿深（如 92% 300/340）',
         'text_font_size': '指示器字号',
         'text_alpha': '指示器不透明度',
         'text_shadow': '显示文字阴影',
+        'text_backplate': '战术底板',
+        'text_backplate_tip': '在高清描边指示器下方添加半透明深色背景，方便在复杂地形上读数（需 Gameface）。',
         'disable_dragging': '锁定指示器位置（禁用 Ctrl+拖动）',
         'reset_position': '指示器位置重置',
         'reset_position_btn': '重置街机/狙击位置',
@@ -380,12 +384,12 @@ _LOCALIZATION = {
         'opt_dots': '5 格能量点（圆点）',
         'opt_symbols': '战术符号（对勾 / ? / × / —）',
         'opt_percent_dots': '百分比 + 5 格能量点',
-        'opt_vector_cross': '高清矢量十字线（推荐默认）',
+        'opt_vector_cross': '高清矢量十字线',
         'opt_vector_cross_gap': '战术中空十字（中心留空 + 小点）',
         'opt_vector_dot': '精准中心点',
         'opt_vector_circle': '战术圆圈 + 中心点',
         'opt_vector_chevron': 'A 字型战术箭头',
-        'opt_vanilla': '原版准星染色（优化兼容模式）',
+        'opt_vanilla': '原版准星兼容（默认）',
         'col_preset': '跟随当前配色预设',
         'col_emerald': '翠绿',
         'col_cyan_green': '翠青绿',
@@ -562,13 +566,13 @@ POSITION_SETTING_KEYS = (
 DEFAULT_SETTINGS = {
     'enabled': True,
     'language': 'auto',
-    'reticle_style': 'vector_cross',
-    'reticle_size': 1.0,
+    'reticle_style': 'vanilla',
+    'reticle_size': 0.8,
     'reticle_thickness': 2,
     'reticle_outline': True,
     'reticle_idle_color': 'white',
     'color_mode': 'tiers_5',
-    'color_palette': 'auto',
+    'color_palette': 'high_contrast',
     'distinct_zero_color': False,
     'alpha_by_tier': False,
     'custom_tier_colors': False,
@@ -578,16 +582,17 @@ DEFAULT_SETTINGS = {
     'tier5_color_2': 'preset',
     'tier5_color_1': 'preset',
     'zero_color': 'preset',
-    'tier_high': 90,
-    'tier_good': 65,
-    'tier_mid': 35,
+    'tier_high': 80,
+    'tier_good': 55,
+    'tier_mid': 30,
     'tier_low': 10,
     'green_threshold': 75,
     'red_threshold': 25,
-    'show_probability_text': False,
+    'show_probability_text': True,
     'indicator_style': 'percent',
-    'show_armor_details': False,
-    'text_font_size': 16,
+    'show_armor_details': True,
+    'text_font_size': 24,
+    'text_backplate': False,
     'text_alpha': 0.95,
     'text_shadow': True,
     'disable_dragging': False,
@@ -675,7 +680,7 @@ def sanitize_settings(raw):
     cleaned = copy.deepcopy(DEFAULT_SETTINGS)
 
     for key in ('enabled', 'reticle_outline', 'distinct_zero_color', 'alpha_by_tier', 'custom_tier_colors',
-                'show_probability_text', 'show_armor_details', 'text_shadow',
+                'show_probability_text', 'show_armor_details', 'text_shadow', 'text_backplate',
                 'disable_dragging', 'preview_demo', 'debug_logging'):
         cleaned[key] = _to_bool(source.get(key, cleaned[key]), cleaned[key])
 
@@ -1181,7 +1186,6 @@ _TIER_ALPHA_MULTIPLIERS = {
     'red': 0.68,
     'yellow': 0.88,
     'green': 1.00,
-    'gradient': 1.00,
 }
 
 _TIER_DOT_BARS = {
@@ -1234,7 +1238,7 @@ def _resolve_override_rgb(override_val, fallback_rgb):
 
 def get_resolved_tier5_colors(settings=None, is_colorblind=False):
     cfg = settings if settings is not None else SETTINGS
-    palette = resolve_effective_palette(cfg.get('color_palette', 'auto'), is_colorblind)
+    palette = resolve_effective_palette(cfg.get('color_palette', DEFAULT_SETTINGS['color_palette']), is_colorblind)
     base = list(_TIER5_COLORS.get(palette, _TIER5_COLORS['standard']))
     if cfg.get('custom_tier_colors', False):
         for idx, key in enumerate(TIER5_COLOR_KEYS):
@@ -1244,7 +1248,7 @@ def get_resolved_tier5_colors(settings=None, is_colorblind=False):
 
 def get_resolved_zero_color(settings=None, is_colorblind=False):
     cfg = settings if settings is not None else SETTINGS
-    palette = resolve_effective_palette(cfg.get('color_palette', 'auto'), is_colorblind)
+    palette = resolve_effective_palette(cfg.get('color_palette', DEFAULT_SETTINGS['color_palette']), is_colorblind)
     base = _ZERO_SPECIAL_RGB.get(palette, _ZERO_SPECIAL_RGB['standard'])
     if cfg.get('custom_tier_colors', False):
         base = _resolve_override_rgb(cfg.get('zero_color', 'preset'), base)
@@ -1291,7 +1295,7 @@ def evaluate_reticle_color(sample, settings=None, is_colorblind=False):
     Assumes sample.outcome is one of ('main_armor', 'ricochet', 'no_damage').
     """
     cfg = settings if settings is not None else SETTINGS
-    palette = resolve_effective_palette(cfg.get('color_palette', 'auto'), is_colorblind)
+    palette = resolve_effective_palette(cfg.get('color_palette', DEFAULT_SETTINGS['color_palette']), is_colorblind)
     mode = cfg.get('color_mode', 'tiers_5')
     distinct_zero = bool(cfg.get('distinct_zero_color', False))
 
@@ -1301,9 +1305,9 @@ def evaluate_reticle_color(sample, settings=None, is_colorblind=False):
         sample.outcome in ('ricochet', 'no_damage') or prob <= 0.0005
     )
 
-    t_high = float(cfg.get('tier_high', 90))
-    t_good = float(cfg.get('tier_good', 65))
-    t_mid = float(cfg.get('tier_mid', 35))
+    t_high = float(cfg.get('tier_high', DEFAULT_SETTINGS['tier_high']))
+    t_good = float(cfg.get('tier_good', DEFAULT_SETTINGS['tier_good']))
+    t_mid = float(cfg.get('tier_mid', DEFAULT_SETTINGS['tier_mid']))
     t_low = float(cfg.get('tier_low', 10))
     g_thr = float(cfg.get('green_threshold', 75))
     r_thr = float(cfg.get('red_threshold', 25))
@@ -1326,10 +1330,8 @@ def evaluate_reticle_color(sample, settings=None, is_colorblind=False):
                 fallback_frame = 'yellow'
             elif prob_pct >= t_mid:
                 fallback_frame = 'orange'
-            elif prob_pct >= t_low:
-                fallback_frame = 'red'
             else:
-                fallback_frame = 'purple' if distinct_zero else 'red'
+                fallback_frame = 'red'
     else:
         # Colorblind native frames: yellow (high), pink (mid), purple (low)
         if mode == 'tiers_3':
@@ -1388,7 +1390,7 @@ def evaluate_reticle_color(sample, settings=None, is_colorblind=False):
 
     # Legacy/advanced continuous RGB gradient
     rgb = interpolate_gradient_rgb(prob, palette)
-    return rgb, fallback_frame, 'gradient'
+    return rgb, fallback_frame, tier5_label
 
 
 def rgb_to_hex(rgb):
@@ -1611,7 +1613,7 @@ def _draw_vector_reticle(graphics, style, rgb, alpha_mul=1.0, size=1.0, thicknes
 class _GunMarkerTintController(object):
     """
     Controls gun marker visuals on CrosshairPanelContainer:
-      - Vector Mode (default): hides vanilla gunTag.tag bitmap and draws a crisp,
+      - Vector Mode: hides vanilla gunTag.tag bitmap and draws a crisp,
         zero-latency vector reticle directly into GunMarkerTag.graphics with exact
         RGB and pure black outline.
       - Vanilla Compatibility Mode: selects an optimal calibrated SWF base frame
@@ -1647,7 +1649,7 @@ class _GunMarkerTintController(object):
 
     def is_vector_mode_requested(self, settings=None):
         cfg = settings if settings is not None else SETTINGS
-        return (cfg.get('reticle_style', 'vector_cross') in VECTOR_RETICLE_STYLES) and (self._vector_supported is not False)
+        return (cfg.get('reticle_style', DEFAULT_SETTINGS['reticle_style']) in VECTOR_RETICLE_STYLES) and (self._vector_supported is not False)
 
     @staticmethod
     def _resolve_gun_tag_child(gun_tag):
@@ -1847,7 +1849,7 @@ class _GunMarkerTintController(object):
         Returns True on success, False if vector drawing is disabled or unavailable.
         """
         cfg = settings if settings is not None else SETTINGS
-        style = cfg.get('reticle_style', 'vector_cross')
+        style = cfg.get('reticle_style', DEFAULT_SETTINGS['reticle_style'])
         if style not in VECTOR_RETICLE_STYLES or self._vector_supported is False:
             return False
 
@@ -1859,7 +1861,7 @@ class _GunMarkerTintController(object):
         prev = self._marker_state.get(key) or {}
         eff_alpha_mul = round(_clamp(float(alpha_mul), 0.1, 1.0), 2)
         q_rgb = (int(target_rgb[0]) & 0xFE, int(target_rgb[1]) & 0xFE, int(target_rgb[2]) & 0xFE)
-        size = round(_clamp(float(cfg.get('reticle_size', 1.0)), 0.6, 2.0), 1)
+        size = round(_clamp(float(cfg.get('reticle_size', DEFAULT_SETTINGS['reticle_size'])), 0.6, 2.0), 1)
         thickness = int(_clamp(round(float(cfg.get('reticle_thickness', 2))), 1, 4))
         outline = bool(cfg.get('reticle_outline', True))
         sig = (style, q_rgb, eff_alpha_mul, size, thickness, outline)
@@ -1934,7 +1936,7 @@ class _GunMarkerTintController(object):
 
     def apply_probability_color(self, container, marker_type, target_rgb, fallback_frame, gun_tag_type=None, force_native=False, alpha_mul=1.0, settings=None):
         cfg = settings if settings is not None else SETTINGS
-        style = cfg.get('reticle_style', 'vector_cross')
+        style = cfg.get('reticle_style', DEFAULT_SETTINGS['reticle_style'])
         if style in VECTOR_RETICLE_STYLES and self._vector_supported is not False:
             if self.apply_vector_reticle(container, marker_type, target_rgb, alpha_mul=alpha_mul, settings=cfg, custom_flag=True):
                 return True
@@ -2032,7 +2034,7 @@ TINT_CONTROLLER = _GunMarkerTintController()
 
 
 # =============================================================================
-# Optional Minimalist Probability (%) Text HUD (OFF by default)
+# Probability and armor/penetration HUD
 # =============================================================================
 
 _HUD_ALIAS = 'caphhh_tpr_prob_text'
@@ -2064,11 +2066,11 @@ def _classify_tier_for_indicator(sample, settings=None):
         if prob_pct > float(cfg.get('red_threshold', 25)):
             return 'yellow'
         return 'red'
-    if prob_pct >= float(cfg.get('tier_high', 90)):
+    if prob_pct >= float(cfg.get('tier_high', DEFAULT_SETTINGS['tier_high'])):
         return 'tier5'
-    if prob_pct >= float(cfg.get('tier_good', 65)):
+    if prob_pct >= float(cfg.get('tier_good', DEFAULT_SETTINGS['tier_good'])):
         return 'tier4'
-    if prob_pct >= float(cfg.get('tier_mid', 35)):
+    if prob_pct >= float(cfg.get('tier_mid', DEFAULT_SETTINGS['tier_mid'])):
         return 'tier3'
     if prob_pct >= float(cfg.get('tier_low', 10)):
         return 'tier2'
@@ -2081,8 +2083,6 @@ def _format_probability_text(sample, settings=None, tier_label=None):
         return ''
     style = cfg.get('indicator_style', 'percent')
     label = tier_label if tier_label is not None else _classify_tier_for_indicator(sample, cfg)
-    if label == 'gradient':
-        label = _classify_tier_for_indicator(sample, cfg)
 
     if style == 'dots':
         return _TIER_DOT_BARS.get(label, '●●●○○')
@@ -2091,7 +2091,7 @@ def _format_probability_text(sample, settings=None, tier_label=None):
 
     pct = int(round(_clamp(sample.probability, 0.0, 1.0) * 100.0))
     text = '%d%%' % pct
-    if cfg.get('show_armor_details', False) and sample.outcome == 'main_armor':
+    if cfg.get('show_armor_details', DEFAULT_SETTINGS['show_armor_details']) and sample.outcome == 'main_armor':
         if sample.penetration_armor is not None and sample.full_pp > 0.0:
             text = '%d%% (%d/%d)' % (pct, int(round(sample.penetration_armor)), int(round(sample.full_pp)))
     if style == 'percent_dots':
@@ -2107,12 +2107,13 @@ class ProbabilityTextRenderer(object):
         self._gui_text = None
         self._gui_shadow = None
         self._gf_created = False
+        self._gf_shadow = False
+        self._last_visual = None
         self._last_text = None
         self._last_rgb = None
         self._last_pos = None
         self._last_sample = None
         self._last_tier = None
-        self._last_alpha_mul = 1.0
 
     def _screen_size(self):
         if BigWorld is not None:
@@ -2130,7 +2131,7 @@ class ProbabilityTextRenderer(object):
         return int(round(sw * (0.5 + ox))), int(round(sh * (0.5 + oy)))
 
     def is_point_over_hud(self, px, py):
-        if not self._visible or not SETTINGS.get('show_probability_text', False):
+        if not self._visible or not SETTINGS['show_probability_text']:
             return False
         cx, cy = self._compute_pixel_pos()
         return abs(px - cx) <= 60 and abs(py - cy) <= 24
@@ -2175,15 +2176,14 @@ class ProbabilityTextRenderer(object):
     def destroy(self):
         self._last_sample = None
         self._last_tier = None
-        self._last_alpha_mul = 1.0
         self.hide()
 
     def refresh_last(self):
         if self._last_sample is not None and self._last_rgb is not None:
-            self.update(self._last_sample, self._last_rgb, force=True, tier_label=self._last_tier, alpha_mul=self._last_alpha_mul)
+            self.update(self._last_sample, self._last_rgb, force=True, tier_label=self._last_tier)
 
-    def update(self, sample, rgb, force=False, tier_label=None, alpha_mul=1.0):
-        if not self._visible or not SETTINGS.get('enabled', True) or not SETTINGS.get('show_probability_text', False):
+    def update(self, sample, rgb, force=False, tier_label=None):
+        if not self._visible or not SETTINGS.get('enabled', True) or not SETTINGS['show_probability_text']:
             if self._last_text is not None:
                 self.hide()
             return
@@ -2195,18 +2195,19 @@ class ProbabilityTextRenderer(object):
 
         self._last_sample = sample
         self._last_tier = tier_label
-        self._last_alpha_mul = float(alpha_mul)
         px, py = self._compute_pixel_pos()
         q_rgb = (int(rgb[0]), int(rgb[1]), int(rgb[2]))
-        eff_alpha = _clamp(float(SETTINGS.get('text_alpha', 0.95)) * float(alpha_mul), 0.1, 1.0)
-        if not force and text == self._last_text and q_rgb == self._last_rgb and (px, py) == self._last_pos:
+        eff_alpha = SETTINGS['text_alpha']
+        visual = (q_rgb, eff_alpha, SETTINGS['text_font_size'], SETTINGS['text_shadow'])
+        if not force and text == self._last_text and visual == self._last_visual and (px, py) == self._last_pos:
             return
+        self._last_visual = visual
         self._last_text = text
         self._last_rgb = q_rgb
         self._last_pos = (px, py)
 
         alpha = eff_alpha
-        font_size = int(SETTINGS.get('text_font_size', 16))
+        font_size = int(SETTINGS['text_font_size'])
         draw_shadow = bool(SETTINGS.get('text_shadow', True))
         hex_color = rgb_to_hex(q_rgb)
 
@@ -2223,7 +2224,10 @@ class ProbabilityTextRenderer(object):
         html_shadow = '<font face="$FieldFont" size="%d" color="#000000"><b>%s</b></font>' % (font_size, text)
 
         try:
+            if self._gf_created and self._gf_shadow != draw_shadow:
+                self._destroy_guiflash()
             if not self._gf_created:
+                self._gf_shadow = draw_shadow
                 if draw_shadow:
                     g_guiFlash.createComponent(_HUD_SHADOW_ALIAS, COMPONENT_TYPE.LABEL, {
                         'x': rel_x + 1, 'y': rel_y + 1, 'width': 220, 'height': 40,
@@ -2368,7 +2372,7 @@ class _GamefaceProbHud(object):
                 LOG_CURRENT_EXCEPTION()
             self.window = None
 
-    def update(self, text, hex_color, alpha_mul=1.0):
+    def update(self, text, hex_color):
         if self.deadline is not None and _now_clock() >= self.deadline:
             self.owner.fallback('Gameface first frame timed out')
             return False
@@ -2378,10 +2382,9 @@ class _GamefaceProbHud(object):
         layout_key = (
             sw, sh, self.scale.get(),
             SETTINGS[x_key], SETTINGS[y_key],
-            SETTINGS['text_font_size'], SETTINGS['text_alpha'], SETTINGS['text_shadow'],
+            SETTINGS['text_font_size'], SETTINGS['text_alpha'], SETTINGS['text_shadow'], SETTINGS['text_backplate'],
         )
-        eff_mul = round(_clamp(float(alpha_mul), 0.1, 1.0), 2)
-        sample_payload = {'text': text, 'color': hex_color, 'alphaMul': eff_mul}
+        sample_payload = {'text': text, 'color': hex_color}
         if layout_key != self.last_layout or sample_payload != self.last_sample:
             layout_payload = None
             if layout_key != self.last_layout:
@@ -2394,6 +2397,7 @@ class _GamefaceProbHud(object):
                     'fontSize': layout_key[5],
                     'alpha': layout_key[6],
                     'shadow': layout_key[7],
+                    'backplate': layout_key[8],
                 }
             self.last_layout = layout_key
             self.last_sample = sample_payload
@@ -2424,7 +2428,7 @@ class _BattleProbHud(ProbabilityTextRenderer):
         if self._visible and self._last_sample is not None and self._last_rgb is not None:
             super(_BattleProbHud, self).update(
                 self._last_sample, self._last_rgb, force=True,
-                tier_label=self._last_tier, alpha_mul=self._last_alpha_mul,
+                tier_label=self._last_tier,
             )
 
     def hide_legacy(self):
@@ -2453,7 +2457,7 @@ class _BattleProbHud(ProbabilityTextRenderer):
             self.hide()
 
     def is_point_over_hud(self, px, py):
-        if not self._visible or not SETTINGS.get('show_probability_text', False):
+        if not self._visible or not SETTINGS['show_probability_text']:
             return False
         if self.native is not None and self.native.bounds is not None:
             left, top, right, bottom = self.native.bounds
@@ -2464,11 +2468,11 @@ class _BattleProbHud(ProbabilityTextRenderer):
         if self._last_sample is not None and self._last_rgb is not None:
             self.update(
                 self._last_sample, self._last_rgb, force=True,
-                tier_label=self._last_tier, alpha_mul=self._last_alpha_mul,
+                tier_label=self._last_tier,
             )
 
-    def update(self, sample, rgb, force=False, tier_label=None, alpha_mul=1.0):
-        if not self._visible or not SETTINGS.get('enabled', True) or not SETTINGS.get('show_probability_text', False):
+    def update(self, sample, rgb, force=False, tier_label=None):
+        if not self._visible or not SETTINGS.get('enabled', True) or not SETTINGS['show_probability_text']:
             if self._last_text is not None or (self.native is not None and self.native.last_sample is not None):
                 self.hide()
             return
@@ -2481,7 +2485,6 @@ class _BattleProbHud(ProbabilityTextRenderer):
         self._last_sample = sample
         self._last_rgb = (int(rgb[0]), int(rgb[1]), int(rgb[2]))
         self._last_tier = tier_label
-        self._last_alpha_mul = float(alpha_mul)
         if not self.failed and BigWorld is not None:
             try:
                 if self.native is None:
@@ -2489,12 +2492,12 @@ class _BattleProbHud(ProbabilityTextRenderer):
                     self.native.window.load()
                 if self.native is None:
                     return
-                if self.native.update(text, rgb_to_hex(self._last_rgb), alpha_mul=alpha_mul) or self.failed:
+                if self.native.update(text, rgb_to_hex(self._last_rgb)) or self.failed:
                     return
             except Exception as error:
                 self.fallback(repr(error))
                 return
-        super(_BattleProbHud, self).update(sample, rgb, force=force, tier_label=tier_label, alpha_mul=alpha_mul)
+        super(_BattleProbHud, self).update(sample, rgb, force=force, tier_label=tier_label)
 
 
 RENDERER = _BattleProbHud()
@@ -2557,7 +2560,7 @@ class _HudDragController(object):
             return False
 
     def _try_begin_drag(self):
-        if SETTINGS.get('disable_dragging', False) or not SETTINGS.get('show_probability_text', False):
+        if SETTINGS.get('disable_dragging', False) or not SETTINGS['show_probability_text']:
             return
         try:
             cursor = GUI.mcursor()
@@ -2875,7 +2878,7 @@ def hook_on_gun_marker_state_changed(original, self, *args, **kwargs):
             # Always keep a valid SHOT_RESULT enum in vanilla's cache so
             # __setEnabled iterating self.__colors[shotResult] never KeyErrors.
             cache[marker_type] = shot_result
-        RENDERER.update(sample, rgb, tier_label=tier_label, alpha_mul=alpha_mul)
+        RENDERER.update(sample, rgb, tier_label=tier_label)
         return None
     except Exception:
         LOG_CURRENT_EXCEPTION()
@@ -2992,10 +2995,11 @@ def _format_swatch(rgb):
 
 def _build_tier5_legend_html(settings=None):
     cfg = settings if settings is not None else SETTINGS
-    colors = get_resolved_tier5_colors(cfg, is_colorblind=False)
-    th = int(cfg.get('tier_high', 90))
-    tg = int(cfg.get('tier_good', 65))
-    tm = int(cfg.get('tier_mid', 35))
+    is_cb = _preview_is_colorblind()
+    colors = get_resolved_tier5_colors(cfg, is_colorblind=is_cb)
+    th = int(cfg.get('tier_high', DEFAULT_SETTINGS['tier_high']))
+    tg = int(cfg.get('tier_good', DEFAULT_SETTINGS['tier_good']))
+    tm = int(cfg.get('tier_mid', DEFAULT_SETTINGS['tier_mid']))
     tl = int(cfg.get('tier_low', 10))
     lines = [
         '%s %s %d%%–100%%' % (_format_swatch(colors[4]), _TEXT['tier_name_5'], th),
@@ -3005,7 +3009,7 @@ def _build_tier5_legend_html(settings=None):
         '%s %s 0%%–%d%%' % (_format_swatch(colors[0]), _TEXT['tier_name_1'], max(0, tl - 1)),
     ]
     if cfg.get('distinct_zero_color', False):
-        z_rgb = get_resolved_zero_color(cfg, is_colorblind=False)
+        z_rgb = get_resolved_zero_color(cfg, is_colorblind=is_cb)
         lines.append('%s %s' % (_format_swatch(z_rgb), _TEXT['tier_name_0']))
     split = 2 if _resolve_language_code(cfg.get('language', 'auto')) == 'en' else 3
     return '  '.join(lines[:split]) + '\n' + '  '.join(lines[split:])
@@ -3051,8 +3055,16 @@ def _make_checkbox(var_name, tab=None):
     return item
 
 
-def _make_dropdown(var_name, tab=None):
+def _menu_options(var_name):
     options = SETTING_OPTIONS[var_name]
+    value = SETTINGS[var_name]
+    if options is NAMED_COLOR_OPTIONS and value.startswith('#'):
+        return options + (value,)
+    return options
+
+
+def _make_dropdown(var_name, tab=None):
+    options = _menu_options(var_name)
     if var_name == 'language':
         labels = _language_option_labels()
     else:
@@ -3153,10 +3165,10 @@ def _gate_by_vector_reticle(item):
 
 def _make_tier5_slider(var_name, minimum, maximum, step, tier_idx, tab=None):
     item = _make_slider(var_name, minimum, maximum, step, tab=tab)
-    colors = get_resolved_tier5_colors(SETTINGS, is_colorblind=False)
-    th = int(SETTINGS.get('tier_high', 90))
-    tg = int(SETTINGS.get('tier_good', 65))
-    tm = int(SETTINGS.get('tier_mid', 35))
+    colors = get_resolved_tier5_colors(SETTINGS, is_colorblind=_preview_is_colorblind())
+    th = int(SETTINGS['tier_high'])
+    tg = int(SETTINGS['tier_good'])
+    tm = int(SETTINGS['tier_mid'])
     tl = int(SETTINGS.get('tier_low', 10))
     ranges = {
         4: '(%d%%–100%%)' % th,
@@ -3196,7 +3208,7 @@ def _preview_payload(draft, status_message=''):
     text_tbl = _LOCALIZATION.get(lang_code, _LOCALIZATION['en'])
     mode = draft.get('color_mode', 'tiers_5')
     is_cb = _preview_is_colorblind()
-    palette = resolve_effective_palette(draft.get('color_palette', 'auto'), is_cb)
+    palette = resolve_effective_palette(draft['color_palette'], is_cb)
     tier5_colors = [list(c) for c in get_resolved_tier5_colors(draft, is_colorblind=is_cb)]
     tier3_colors = [list(c) for c in _TIER3_COLORS.get(palette, _TIER3_COLORS['standard'])]
     zero_color = list(get_resolved_zero_color(draft, is_colorblind=is_cb))
@@ -3204,10 +3216,10 @@ def _preview_payload(draft, status_message=''):
     return {
         'mode': mode,
         'modeLabel': text_tbl.get('opt_' + mode, mode),
-        'reticleStyle': draft.get('reticle_style', 'vector_cross'),
-        'reticleStyleLabel': text_tbl.get('opt_' + draft.get('reticle_style', 'vector_cross'), draft.get('reticle_style', 'vector_cross')),
+        'reticleStyle': draft['reticle_style'],
+        'reticleStyleLabel': text_tbl.get('opt_' + draft['reticle_style'], draft['reticle_style']),
         'vanillaGunTagType': _preview_vanilla_gun_tag_type(),
-        'reticleSize': float(draft.get('reticle_size', 1.0)),
+        'reticleSize': float(draft['reticle_size']),
         'reticleThickness': int(draft.get('reticle_thickness', 2)),
         'reticleOutline': bool(draft.get('reticle_outline', True)),
         'reticleIdleColor': list(get_idle_reticle_rgb(draft)),
@@ -3220,9 +3232,9 @@ def _preview_payload(draft, status_message=''):
         'zeroColor': zero_color,
         'zeroLabel': text_tbl.get('tier_name_0', '0% / Ricochet'),
         'gradientStops': grad_stops,
-        'tierHigh': int(draft.get('tier_high', 90)),
-        'tierGood': int(draft.get('tier_good', 65)),
-        'tierMid': int(draft.get('tier_mid', 35)),
+        'tierHigh': int(draft['tier_high']),
+        'tierGood': int(draft['tier_good']),
+        'tierMid': int(draft['tier_mid']),
         'tierLow': int(draft.get('tier_low', 10)),
         'tierNames': [
             text_tbl.get('tier_name_1', 'Very Low'),
@@ -3233,12 +3245,13 @@ def _preview_payload(draft, status_message=''):
         ],
         'greenThreshold': int(draft.get('green_threshold', 75)),
         'redThreshold': int(draft.get('red_threshold', 25)),
-        'showText': bool(draft.get('show_probability_text', False)),
+        'showText': bool(draft['show_probability_text']),
         'indicatorStyle': draft.get('indicator_style', 'percent'),
-        'showArmor': bool(draft.get('show_armor_details', False)),
-        'fontSize': int(draft.get('text_font_size', 16)),
+        'showArmor': bool(draft['show_armor_details']),
+        'fontSize': int(draft['text_font_size']),
         'textAlpha': float(draft.get('text_alpha', 0.95)),
         'textShadow': bool(draft.get('text_shadow', True)),
+        'backplate': draft['text_backplate'],
         'demo': bool(draft.get('preview_demo', True)),
         'lang': lang_code,
         'status': status_message or '',
@@ -3429,6 +3442,8 @@ def build_settings_template():
 
         legend_html = _build_tier5_legend_html(SETTINGS)
 
+        armor_details = _make_checkbox('show_armor_details', tab=tab_text)
+        armor_details.update(masterVarName='indicator_style', masterValue=[0, 3], gateHides=True)
         col1 = [
             # Tab 1: Reticle Style & Color
             _make_dropdown('color_mode', tab=tab_reticle),
@@ -3469,7 +3484,7 @@ def build_settings_template():
             # Tab 4: Optional Indicator / Text
             _make_checkbox('show_probability_text', tab=tab_text),
             _make_dropdown('indicator_style', tab=tab_text),
-            _make_checkbox('show_armor_details', tab=tab_text),
+            armor_details,
             _make_step_slider('text_font_size', tab=tab_text),
             _make_slider('text_alpha', 0.1, 1.0, 0.05, tab=tab_text),
             # Tab 5: Visual Scheme Guide (2x Retina PNG cards tailored for menu width)
@@ -3496,6 +3511,7 @@ def build_settings_template():
                 ('reset_custom_colors', _TEXT['reset_custom_colors_btn'], 190),
             ), tab=tab_custom),
             # Tab 4: Optional Indicator / Text style & position reset
+            _make_checkbox('text_backplate', tab=tab_text),
             _make_checkbox('text_shadow', tab=tab_text),
             _make_checkbox('disable_dragging', tab=tab_text),
             _make_button_row('reset_position', 'reset_position', (
@@ -3565,6 +3581,7 @@ def build_settings_template():
         _make_checkbox('show_armor_details'),
         _make_dropdown('text_font_size'),
         _make_slider('text_alpha', 0.1, 1.0, 0.05),
+        _make_checkbox('text_backplate'),
         _make_checkbox('text_shadow'),
         _make_checkbox('disable_dragging'),
         _make_checkbox('debug_logging'),
@@ -3634,9 +3651,10 @@ def on_menu_button_clicked(linkage, var_name, value=None, name=None):
 
 def normalize_settings_payload(raw_settings):
     normalized = copy.deepcopy(raw_settings) if isinstance(raw_settings, dict) else {}
-    for var_name, options in SETTING_OPTIONS.items():
+    for var_name in SETTING_OPTIONS:
         if var_name not in normalized:
             continue
+        options = _menu_options(var_name)
         raw_value = normalized[var_name]
         if isinstance(raw_value, bool):
             continue
@@ -3664,7 +3682,7 @@ def apply_runtime_settings():
         return
     TINT_CONTROLLER.clear_cache()
     _HUD_DRAG.install()
-    if not SETTINGS.get('show_probability_text', False):
+    if not SETTINGS['show_probability_text']:
         _HUD_DRAG.end_drag(save=False)
         RENDERER.hide()
     else:

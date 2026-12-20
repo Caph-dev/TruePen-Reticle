@@ -404,7 +404,7 @@ class HooksAndTintControllerTests(unittest.TestCase):
 
     def test_vector_reticle_all_styles_idle_modern_he_and_cleanup(self):
         mod, _shot_cls, plugin_cls = self._load_with_fakes()
-        self.assertEqual(mod.DEFAULT_SETTINGS['reticle_style'], 'vector_cross')
+        mod.SETTINGS['reticle_style'] = 'vector_cross'
         mod.SETTINGS['color_palette'] = 'high_contrast'
         mod.SETTINGS['alpha_by_tier'] = True
 

@@ -8,8 +8,8 @@ A World of Tanks client mod that replaces vanilla's coarse 3-color armor-penetra
 
 - **Zero duplicate raycasts**: hooks `_CrosshairShotResults` directly to reuse distance attenuation, normalization, ricochet, spaced armor, and HEAT jet-loss math.
 - **Native Scaleform HD vector reticle**: draws razor-sharp, 0-latency vector reticles (`vector_cross`, `vector_cross_gap`, `vector_dot`, `vector_circle`, `vector_chevron`) directly inside `GunMarkerTag.graphics` with exact RGB and pure-black outlines — plus an improved **Vanilla Compatibility Mode (`vanilla`)** with hue-matched multi-frame tinting for vanilla/third-party SWF crosshairs.
-- **Modern HE untouched**: direct-fire HE, HESH, Rocket HE, and spall HE remain completely vanilla.
-- **Glance-readable by default**: ships with 5 crisp discrete action bands (`90 / 65 / 35 / 10%`) to eliminate jitter during snap shots.
+- **Modern HE keeps the stock penetration result**: vector mode can still change the reticle’s appearance. Choose Vanilla Compatibility to keep the original reticle shape.
+- **Glance-readable by default**: ships with 5 crisp discrete action bands (`80 / 55 / 30 / 10%`) to eliminate jitter during snap shots.
 - **Zero-clutter setup**: 5-tab Aslain Mod Menu with a live in-battle reticle, 5-dot/HUD indicator & `3σ` bell-curve preview and English / Simplified Chinese localization (plus legacy `ModsSettingsAPI` fallback).
 
 ## Why TruePen?
@@ -42,9 +42,11 @@ All CVD-safe palettes are verified with **Viénot 1999 (Prot/Deut)** and **Macha
 
 ## Optional Indicators & Dual-Coding
 
-The near-reticle indicator is **off by default** to keep the crosshair clean. When enabled, drag it freely in battle with `Ctrl + Left-Click` and choose from `percent`, `dots`, `symbols`, `percent_dots`, and optional effective-armor / penetration readouts (`show_armor_details`). Two additional readability layers can be toggled independently:
+New installations keep the original reticle shape with **High Contrast** colors. The indicator shows penetration chance and effective armor / penetration by default, e.g. **92% (300/340)**. Drag it with `Ctrl + Left-Click`. Choose `percent`, `dots`, `symbols` or `percent_dots` under **Indicator / Text**.
 
-- **`alpha_by_tier`**: dims low-probability tiers slightly (`60% / 72% / 88% / 96% / 100%`) so high-probability weakspots stand out immediately.
+The Gameface indicator uses a crisp black outline. Enable **Tactical backplate** (`text_backplate`) to add a translucent dark background. Indicator opacity stays fixed at your chosen value (95% by default), independently of the reticle:
+
+- **`alpha_by_tier`**: dims the reticle at low probabilities (`60% / 72% / 88% / 96% / 100%`) so high-probability weakspots stand out immediately.
 - **`distinct_zero_color`**: separates `0%` / forced ricochet / module-only hits from low-probability red using a distinct highlight color.
 
 ![Optional HUD Indicators, Dual-Coding Opacity and 0% Highlight](assets/indicator_and_dual_coding.en.png)
@@ -58,9 +60,9 @@ Primary UI integration uses **Aslain Mod Menu** with **5 tabs** and a live Gamef
 | Tab | What You Can Adjust |
 | --- | --- |
 | **Reticle Color** | Master toggle, coloring mode, palette (`auto` or 10 built-ins), reticle style (5 HD vector shapes + Vanilla Compatibility), vector size / thickness / pure-black outline / idle color, `alpha_by_tier`, `distinct_zero_color` |
-| **Thresholds** | 1-click playstyle presets, 5-tier cutoffs (`90 / 65 / 35 / 10%`), or 3-tier cutoffs (`75 / 25%`) |
+| **Thresholds** | 1-click playstyle presets, 5-tier cutoffs (`80 / 55 / 30 / 10%`), or 3-tier cutoffs (`75 / 25%`) |
 | **5-Tier Colors** | Per-tier named color overrides and `0% / ricochet` highlight color |
-| **Indicator / Text** | Optional HUD toggle, indicator style, armor/pen details, font size, opacity, shadow, drag lock |
+| **Indicator / Text** | Optional HUD toggle, indicator style, armor/pen details, font size, opacity, tactical backplate, shadow, drag lock |
 | **Scheme Guide** | Built-in visual reference cards for palettes, threshold presets, and coloring modes |
 
 ## Installation

@@ -42,7 +42,7 @@ All version/config checks and packaging are automated via [scripts/release.py](s
    ```powershell
    python build.py --distribute --ingame
    ```
-   Verify in Garage (Aslain Mod Menu → live preview + Scheme Guide tab) and in a training room (AP/HEAT tinting, Modern HE untouched, optional HUD indicator).
+   Verify in Garage (Aslain Mod Menu → live preview + Scheme Guide tab) and in a training room (AP/HEAT tinting and optional HUD indicator). For Modern HE, verify that both reticle modes keep the stock penetration result: vector mode uses the selected shape, while Vanilla Compatibility keeps the original shape.
 5. **Commit, tag, and publish to GitHub Release**:
    ```powershell
    git add -A

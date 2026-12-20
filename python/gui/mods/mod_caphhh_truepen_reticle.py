@@ -230,11 +230,11 @@ _LOCALIZATION = {
         'show_probability_text': 'Show indicator near reticle',
         'show_probability_text_tip': 'Drag with Ctrl + left mouse button in battle. Turn off to show only the reticle.',
         'indicator_style': 'Indicator style',
-        'indicator_style_tip': 'Percent (92%), 5-dot energy bar, tactical symbols (double-check / check / ? / × / —), or Percent + Dots.',
+        'indicator_style_tip': 'Down or cross: low chance. Up or check: high chance. Double marks show the extremes in 5-tier mode. A question mark means uncertain; a slashed circle means no penetration or ricochet.',
         'show_armor_details': 'Include effective armor / pen (e.g. 92% 300/340)',
         'text_font_size': 'Indicator size',
         'text_alpha': 'Indicator opacity',
-        'text_shadow': 'Draw text shadow',
+        'text_shadow': 'Show indicator shadow',
         'text_backplate': 'Tactical backplate',
         'text_backplate_tip': 'Adds a translucent dark background behind the outlined indicator (Gameface).',
         'disable_dragging': 'Lock indicator position (disable Ctrl+Drag)',
@@ -258,7 +258,8 @@ _LOCALIZATION = {
         'opt_cividis': 'CVD Cividis (Dark Navy -> Gray -> Gold, Mono-Lum)',
         'opt_percent': 'Percent (92%)',
         'opt_dots': '5-Dot Energy Bar (5 circles)',
-        'opt_symbols': 'Tactical Symbols (check / ? / × / —)',
+        'opt_symbols': 'Tactical Symbols (Crosses & Checks)',
+        'opt_chevrons': 'Tactical Symbols (Chevrons)',
         'opt_percent_dots': 'Percent + 5-Dot Bar',
         'opt_vector_cross': 'HD Vector Crosshair',
         'opt_vector_cross_gap': 'Tactical Hollow Crosshair (Gap + Dot)',
@@ -354,11 +355,11 @@ _LOCALIZATION = {
         'show_probability_text': '在准星旁显示击穿指示器',
         'show_probability_text_tip': '战斗中按住 Ctrl + 鼠标左键拖动位置。关闭后仅显示准星。',
         'indicator_style': '指示器样式',
-        'indicator_style_tip': '百分比（92%）、5 格能量点（圆点）、战术符号（对勾 / ? / × / — / 跳弹）或 百分比 + 能量点。',
+        'indicator_style_tip': '向下箭头或叉号表示低概率，向上箭头或对勾表示高概率。五档模式下双符号表示极低或稳穿。问号表示不确定，禁止符号表示无法击穿或跳弹。',
         'show_armor_details': '百分比附带等效装甲/穿深（如 92% 300/340）',
         'text_font_size': '指示器字号',
         'text_alpha': '指示器不透明度',
-        'text_shadow': '显示文字阴影',
+        'text_shadow': '显示指示器阴影',
         'text_backplate': '战术底板',
         'text_backplate_tip': '在高清描边指示器下方添加半透明深色背景，方便在复杂地形上读数（需 Gameface）。',
         'disable_dragging': '锁定指示器位置（禁用 Ctrl+拖动）',
@@ -382,7 +383,8 @@ _LOCALIZATION = {
         'opt_cividis': '色盲金标准 · Cividis（藏蓝 -> 灰 -> 明黄）',
         'opt_percent': '百分比（92%）',
         'opt_dots': '5 格能量点（圆点）',
-        'opt_symbols': '战术符号（对勾 / ? / × / —）',
+        'opt_symbols': '战术符号（叉号与对勾）',
+        'opt_chevrons': '战术符号（双向箭头）',
         'opt_percent_dots': '百分比 + 5 格能量点',
         'opt_vector_cross': '高清矢量十字线',
         'opt_vector_cross_gap': '战术中空十字（中心留空 + 小点）',
@@ -508,7 +510,7 @@ COLOR_PALETTE_OPTIONS = (
     'colorblind',
     'wargaming_cb',
 )
-INDICATOR_STYLE_OPTIONS = ('percent', 'dots', 'symbols', 'percent_dots')
+INDICATOR_STYLE_OPTIONS = ('percent', 'dots', 'symbols', 'percent_dots', 'chevrons')
 RETICLE_STYLE_OPTIONS = (
     'vector_cross',
     'vector_cross_gap',
@@ -1200,16 +1202,17 @@ _TIER_DOT_BARS = {
     'green': '●●●●●',
 }
 
+def _symbol_scale(low, high):
+    return {
+        'zero': '⊘',
+        'tier1': low * 2, 'tier2': low, 'tier3': '?', 'tier4': high, 'tier5': high * 2,
+        'red': low, 'yellow': '?', 'green': high,
+    }
+
+
 _TIER_SYMBOLS = {
-    'zero': '⊘',
-    'tier1': '—',
-    'tier2': '×',
-    'tier3': '?',
-    'tier4': '✓',
-    'tier5': '✓✓',
-    'red': '×',
-    'yellow': '?',
-    'green': '✓',
+    'symbols': _symbol_scale('×', '✓'),
+    'chevrons': _symbol_scale('∨', '∧'),
 }
 
 
@@ -2086,8 +2089,10 @@ def _format_probability_text(sample, settings=None, tier_label=None):
 
     if style == 'dots':
         return _TIER_DOT_BARS.get(label, '●●●○○')
-    if style == 'symbols':
-        return _TIER_SYMBOLS.get(label, '?')
+    if style in _TIER_SYMBOLS:
+        if sample.probability <= 0 or sample.outcome in ('ricochet', 'no_damage'):
+            label = 'zero'
+        return _TIER_SYMBOLS[style][label]
 
     pct = int(round(_clamp(sample.probability, 0.0, 1.0) * 100.0))
     text = '%d%%' % pct
@@ -3247,6 +3252,7 @@ def _preview_payload(draft, status_message=''):
         'redThreshold': int(draft.get('red_threshold', 25)),
         'showText': bool(draft['show_probability_text']),
         'indicatorStyle': draft.get('indicator_style', 'percent'),
+        'tierSymbols': _TIER_SYMBOLS.get(draft['indicator_style']),
         'showArmor': bool(draft['show_armor_details']),
         'fontSize': int(draft['text_font_size']),
         'textAlpha': float(draft.get('text_alpha', 0.95)),

@@ -213,6 +213,22 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         mod.fini()
         self.assertNotIn(mod.MOD_ID, api.live_callbacks)
 
+    def test_switching_symbol_previews_preserves_existing_style_indices(self):
+        api = _FakeAslainFullApi()
+        mod = self._load_mod(aslain_api=api)
+        model = _FakePreviewModel()
+        mod._mount_preview_model = lambda: model
+        api.onWindowOpened.fire()
+        for index, style, mark in ((2, 'symbols', '××'), (4, 'chevrons', '∨∨'), (3, 'percent_dots', None)):
+            api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {'indicator_style': index})
+            preview = model.payloads[-1]
+            self.assertEqual(preview['indicatorStyle'], style)
+            if mark is None:
+                self.assertIsNone(preview['tierSymbols'])
+            else:
+                self.assertEqual(preview['tierSymbols']['tier1'], mark)
+                self.assertEqual(preview['tierSymbols']['zero'], '⊘')
+
     def test_backplate_toggle_republishes_layout_for_unchanged_shot(self):
         mod = self._load_mod()
         mod.BigWorld = type('Screen', (), {'screenWidth': lambda: 1920, 'screenHeight': lambda: 1080})

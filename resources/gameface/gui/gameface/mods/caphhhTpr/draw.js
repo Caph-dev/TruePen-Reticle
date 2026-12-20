@@ -51,18 +51,6 @@
         green: '●●●●●'
     };
 
-    var TIER_SYMBOLS = {
-        zero: '⊘',
-        tier1: '—',
-        tier2: '×',
-        tier3: '?',
-        tier4: '✓',
-        tier5: '✓✓',
-        red: '×',
-        yellow: '?',
-        green: '✓'
-    };
-
     function clamp(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
     }
@@ -179,7 +167,8 @@
     function formatIndicatorText(pctInt, curArmor, isRicochet, label, cfg) {
         var style = cfg.indicatorStyle || 'percent';
         if (style === 'dots') return TIER_DOTS[label] || '●●●○○';
-        if (style === 'symbols') return TIER_SYMBOLS[label] || '?';
+        // Python supplies the selected scale used for battle and legacy HUD text.
+        if (cfg.tierSymbols) return cfg.tierSymbols[isRicochet ? 'zero' : label];
         var txt = pctInt + '%';
         if (cfg.showArmor !== false && !isRicochet) {
             txt = pctInt + '% (' + curArmor + '/340)';
@@ -191,19 +180,18 @@
     }
 
     function tokenizeHudText(text) {
+        // A tactical mark occupies one fixed slot, even for double chevrons or checks.
+        if ('∨∧×✓?⊘'.indexOf(text.charAt(0)) !== -1) return [{ type: text }];
         var tokens = [];
         var buf = '';
         for (var i = 0; i < text.length; i++) {
             var ch = text.charAt(i);
-            if (ch === '●' || ch === '○' || ch === '✓' || ch === '⊘') {
+            if (ch === '●' || ch === '○') {
                 if (buf) {
                     tokens.push({ type: 'text', val: buf });
                     buf = '';
                 }
-                if (ch === '●') tokens.push({ type: 'dot_full' });
-                else if (ch === '○') tokens.push({ type: 'dot_empty' });
-                else if (ch === '✓') tokens.push({ type: 'check' });
-                else tokens.push({ type: 'ricochet' });
+                tokens.push({ type: ch === '●' ? 'dot_full' : 'dot_empty' });
             } else {
                 buf += ch;
             }
@@ -215,62 +203,94 @@
     function tokenWidth(ctx, tok, size) {
         if (tok.type === 'text') return Math.ceil(ctx.measureText(tok.val).width);
         if (tok.type === 'dot_full' || tok.type === 'dot_empty') return size * 0.84;
-        if (tok.type === 'check') return size * 0.78;
-        if (tok.type === 'ricochet') return size * 0.90;
-        return 0;
+        return size * 1.60;
     }
 
-    function drawVectorGlyph(ctx, type, gx, gy, size, colorHex, outlineW) {
-        var r;
+    function traceSymbol(ctx, symbol, x, y, size) {
+        var mark = symbol.charAt(0);
+        var paired = symbol.length === 2;
+        var i, cx, cy;
+        if (mark === '∨' || mark === '∧') {
+            var rise = (mark === '∧' ? 1 : -1) * size * (paired ? 0.16 : 0.23);
+            for (i = 0; i < symbol.length; i++) {
+                cy = y + (paired ? (i - 0.5) * size * 0.42 : 0);
+                ctx.moveTo(x - size * 0.39, cy + rise);
+                ctx.lineTo(x, cy - rise);
+                ctx.lineTo(x + size * 0.39, cy + rise);
+            }
+        } else if (mark === '×' || mark === '✓') {
+            var half = size * (paired ? 0.22 : 0.32);
+            for (i = 0; i < symbol.length; i++) {
+                cx = x + (paired ? (i - 0.5) * size * 0.72 : 0);
+                if (mark === '×') {
+                    ctx.moveTo(cx - half, y - half);
+                    ctx.lineTo(cx + half, y + half);
+                    ctx.moveTo(cx - half, y + half);
+                    ctx.lineTo(cx + half, y - half);
+                } else {
+                    ctx.moveTo(cx - half, y);
+                    ctx.lineTo(cx - half * 0.28, y + half * 0.78);
+                    ctx.lineTo(cx + half, y - half * 0.85);
+                }
+            }
+        } else if (mark === '?') {
+            ctx.arc(x, y - size * 0.19, size * 0.22, Math.PI, Math.PI * 2.27);
+            ctx.lineTo(x, y + size * 0.10);
+            ctx.lineTo(x, y + size * 0.14);
+            ctx.moveTo(x, y + size * 0.40);
+            ctx.lineTo(x, y + size * 0.42);
+        } else {
+            var r = size * 0.37;
+            var d = r * Math.SQRT1_2;
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.moveTo(x - d, y + d);
+            ctx.lineTo(x + d, y - d);
+        }
+    }
+
+    function drawVectorGlyph(ctx, type, gx, gy, size, colorHex, outlineW, shadowOnly) {
+        var innerW, outerW;
+        ctx.beginPath();
         if (type === 'dot_full') {
-            r = size * 0.30;
-            ctx.beginPath();
-            ctx.arc(gx, gy, r, 0, Math.PI * 2);
-            ctx.lineWidth = outlineW * 0.8;
-            ctx.strokeStyle = '#000000';
-            ctx.stroke();
-            ctx.fillStyle = colorHex || '#FFFFFF';
-            ctx.fill();
+            ctx.arc(gx, gy, size * 0.30, 0, Math.PI * 2);
+            outerW = outlineW * 0.8;
         } else if (type === 'dot_empty') {
-            r = size * 0.25;
-            ctx.beginPath();
-            ctx.arc(gx, gy, r, 0, Math.PI * 2);
-            ctx.lineWidth = Math.max(2.6, size * 0.26);
-            ctx.strokeStyle = '#000000';
-            ctx.stroke();
-            ctx.lineWidth = Math.max(1.2, size * 0.10);
-            ctx.strokeStyle = 'rgba(220, 228, 238, 0.70)';
-            ctx.stroke();
-        } else if (type === 'check') {
-            var cw = size * 0.30;
-            var ch = size * 0.26;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-            ctx.beginPath();
-            ctx.moveTo(gx - cw, gy + ch * 0.1);
-            ctx.lineTo(gx - cw * 0.2, gy + ch);
-            ctx.lineTo(gx + cw, gy - ch);
-            ctx.lineWidth = Math.max(2.0, size * 0.16) + outlineW * 0.8;
-            ctx.strokeStyle = '#000000';
-            ctx.stroke();
-            ctx.lineWidth = Math.max(2.0, size * 0.16);
-            ctx.strokeStyle = colorHex || '#FFFFFF';
-            ctx.stroke();
-        } else if (type === 'ricochet') {
-            r = Math.max(4.0, size * 0.33);
-            var d = r * 0.72;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.arc(gx, gy, r, 0, Math.PI * 2);
-            ctx.moveTo(gx - d, gy + d);
-            ctx.lineTo(gx + d, gy - d);
-            ctx.lineWidth = Math.max(1.8, size * 0.13) + outlineW * 0.8;
-            ctx.strokeStyle = '#000000';
-            ctx.stroke();
-            ctx.lineWidth = Math.max(1.8, size * 0.13);
-            ctx.strokeStyle = colorHex || '#FFFFFF';
+            ctx.arc(gx, gy, size * 0.25, 0, Math.PI * 2);
+            outerW = Math.max(2.6, size * 0.26);
+            innerW = Math.max(1.2, size * 0.10);
+        } else {
+            traceSymbol(ctx, type, gx, gy, size);
+            innerW = Math.max(1.6, size * 0.14);
+            outerW = innerW + outlineW * 0.8;
+        }
+        ctx.lineWidth = outerW;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+        if (type === 'dot_full') {
+            ctx.fillStyle = shadowOnly ? '#000000' : colorHex;
+            ctx.fill();
+        } else if (!shadowOnly) {
+            ctx.lineWidth = innerW;
+            ctx.strokeStyle = type === 'dot_empty' ? 'rgba(220, 228, 238, 0.70)' : colorHex;
             ctx.stroke();
         }
+    }
+
+    // Use fillText for both edges and ink: Gameface can omit strokeText and Canvas shadows.
+    function drawHudLabel(ctx, text, x, y, color, radius, shadowOnly) {
+        var diagonal = radius * Math.SQRT1_2;
+        ctx.fillStyle = '#000000';
+        ctx.fillText(text, x + radius, y);
+        ctx.fillText(text, x, y + radius);
+        ctx.fillText(text, x + diagonal, y + diagonal);
+        if (shadowOnly) return;
+        ctx.fillText(text, x - radius, y);
+        ctx.fillText(text, x, y - radius);
+        ctx.fillText(text, x - diagonal, y - diagonal);
+        ctx.fillText(text, x - diagonal, y + diagonal);
+        ctx.fillText(text, x + diagonal, y - diagonal);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
     }
 
     function fontSpec(weight, sizePx, isZh) {
@@ -333,30 +353,26 @@
             drawBackplate(ctx, startX - inset, cy - textH * 0.5, textW + 2 * inset, textH, size * 0.24);
         }
 
-        if (shadow) {
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-            ctx.shadowBlur = 1;
-            ctx.shadowOffsetX = 1;
-            ctx.shadowOffsetY = 1;
-        }
-
-        var cursorX = startX;
-        for (var j = 0; j < tokens.length; j++) {
-            var tok = tokens[j];
-            var w = widths[j];
-            if (tok.type === 'text') {
-                ctx.lineWidth = outlineW;
-                ctx.lineJoin = 'round';
-                ctx.strokeStyle = '#000000';
-                ctx.strokeText(tok.val, cursorX, cy);
-                ctx.shadowColor = 'transparent';
-                ctx.fillStyle = colorHex || '#FFFFFF';
-                ctx.fillText(tok.val, cursorX, cy);
-            } else {
-                ctx.shadowColor = 'transparent';
-                drawVectorGlyph(ctx, tok.type, cursorX + w * 0.5, cy, size, colorHex, outlineW);
+        // Paint the whole shadow behind the row, never over an adjacent glyph or the backplate.
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        var opacity = ctx.globalAlpha;
+        var color = colorHex || '#FFFFFF';
+        for (var pass = shadow ? 0 : 1; pass <= 1; pass++) {
+            var shadowOnly = pass === 0;
+            var offset = shadowOnly ? Math.max(1, Math.round(size * 0.075)) : 0;
+            ctx.globalAlpha = shadowOnly ? opacity * 0.75 : opacity;
+            var cursorX = startX + offset;
+            for (var j = 0; j < tokens.length; j++) {
+                var tok = tokens[j];
+                var w = widths[j];
+                if (tok.type === 'text') {
+                    drawHudLabel(ctx, tok.val, cursorX, cy + offset, color, outlineW * 0.5, shadowOnly);
+                } else {
+                    drawVectorGlyph(ctx, tok.type, cursorX + w * 0.5, cy + offset, size, color, outlineW, shadowOnly);
+                }
+                cursorX += w;
             }
-            cursorX += w;
         }
         ctx.restore();
 

@@ -42,7 +42,12 @@ All CVD-safe palettes are verified with **Viénot 1999 (Prot/Deut)** and **Macha
 
 ## Optional Indicators & Dual-Coding
 
-New installations keep the original reticle shape with **High Contrast** colors. The indicator shows penetration chance and effective armor / penetration by default, e.g. **92% (300/340)**. Drag it with `Ctrl + Left-Click`. Choose `percent`, `dots`, `symbols` or `percent_dots` under **Indicator / Text**.
+New installations keep the original reticle shape with **High Contrast** colors. The indicator shows penetration chance and effective armor / penetration by default, e.g. **92% (300/340)**. Drag it with `Ctrl + Left-Click`. Under **Indicator / Text**, choose `percent`, `dots`, `percent_dots` or either tactical style:
+
+- **Chevrons** (`chevrons`): down for low chances, up for high chances.
+- **Crosses & Checks** (`symbols`): crosses for low chances, checks for high chances.
+
+Double marks indicate the two extremes in five-tier mode. Both styles use `?` for uncertain shots and `⊘` for zero chance or ricochets, even when the separate zero color is off.
 
 The Gameface indicator uses a crisp black outline. Enable **Tactical backplate** (`text_backplate`) to add a translucent dark background. Indicator opacity stays fixed at your chosen value (95% by default), independently of the reticle:
 

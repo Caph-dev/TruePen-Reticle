@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [0.3.0] - 2026-12-21
 
+### Added / 新增
+- Choose **Chevrons** or **Crosses & Checks** under Indicator / Text. Both use vector marks in Gameface, a question mark for uncertain shots and a slashed circle for zero chance or ricochets. Existing tactical symbol users keep checks for high chances.
+  - 在「指示器/文字」中可选「双向箭头」或「叉号与对勾」。两套战术符号在 Gameface 中均为矢量绘制，问号表示不确定，禁止符号表示无法击穿或跳弹。原战术符号用户保留高概率对勾。
+
 ### Changed / 变更
 - New installs use Vanilla Compatibility, High Contrast and 80/55/30/10% tiers, with percentage and armor/pen enabled. Existing settings are preserved.
   - 首次安装默认使用原版准星兼容、高辨识度配色和 80/55/30/10% 五档阈值，开启百分比和等效装甲/穿深读数。升级保留已有设置。
@@ -14,6 +18,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
   - 更新中英文设置说明和 README，明确现代 HE 沿用原版击穿判定结果，但矢量模式仍可改变准星外观。击穿计算不变。
 
 ### Fixed / 修复
+- Indicator shadows now cover the full readout, including armor values, dots and tactical symbols, in battle and in the live preview.
+  - 修复实战和预览中指示器阴影不完整的问题，阴影覆盖百分比、装甲读数、能量点和战术符号。
 - Preserved custom hex colors when saving settings. Fixed English threshold labels, automatic colorblind swatches, hollow crosshair sizing and the vanilla idle preview.
   - 保存设置时保留自定义 Hex 颜色，修正英文阈值标签、自动色盲配色图例、中空十字尺寸和原版准星空闲预览。
 - Matched gradient opacity to the preview, separated zero from low chances in standard native frames and fixed legacy HUD color and shadow updates.

@@ -235,6 +235,34 @@ class PenetrationProbabilityMathTests(unittest.TestCase):
         self.assertLess(self.mod.evaluate_tier_alpha_multiplier('tier1', {'alpha_by_tier': True}), 0.7)
         self.assertEqual(self.mod.evaluate_tier_alpha_multiplier('tier5', {'alpha_by_tier': True}), 1.0)
 
+    def test_tactical_symbols_follow_cutoffs_and_distinguish_zero_without_special_color(self):
+        sample = self.mod.ShotProbabilitySample()
+        sample.outcome = 'main_armor'
+        for style, five, three in (
+            ('symbols', ('××', '×', '?', '✓', '✓✓'), ('×', '?', '✓')),
+            ('chevrons', ('∨∨', '∨', '?', '∧', '∧∧'), ('∨', '?', '∧')),
+        ):
+            cfg = self.mod.sanitize_settings({
+                'indicator_style': style, 'distinct_zero_color': False,
+                'tier_high': 90, 'tier_good': 60, 'tier_mid': 40, 'tier_low': 15,
+                'green_threshold': 85, 'red_threshold': 15,
+            })
+            for mode in ('tiers_5', 'gradient', 'native_frames', 'tiers_3'):
+                cfg['color_mode'] = mode
+                cases = zip((0.01, 0.15, 0.40, 0.60, 0.90), five)
+                if mode == 'tiers_3':
+                    cases = zip((0.15, 0.16, 0.85), three)
+                for probability, expected in cases:
+                    sample.probability = probability
+                    label = self.mod.evaluate_reticle_color(sample, cfg)[2]
+                    self.assertEqual(self.mod._format_probability_text(sample, cfg, label), expected)
+                    self.assertEqual(self.mod._format_probability_text(sample, cfg), expected)
+            sample.probability = 0.0
+            for outcome in ('main_armor', 'ricochet', 'no_damage'):
+                sample.outcome = outcome
+                self.assertEqual(self.mod._format_probability_text(sample, cfg, 'red'), '⊘')
+            sample.outcome = 'main_armor'
+
     def test_tier5_legend_html_contains_swatches_and_ranges(self):
         cfg = self.mod.sanitize_settings({
             'color_mode': 'tiers_5',

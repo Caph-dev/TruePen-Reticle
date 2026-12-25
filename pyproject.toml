@@ -1,0 +1,24 @@
+[tool.basedpyright]
+# Analyze the offline Python 3 path. build.py still compiles the mod with 2.7.
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+include = ["python", "tests", "scripts", "build.py"]
+# Only the client code imports modules supplied by WoT at runtime.
+executionEnvironments = [
+    { root = "python", reportMissingImports = "none" },
+    { root = "." },
+]
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["tools", "deps", "release", "temp"]
+force-exclude = true
+builtins = ["basestring", "long"]
+fix = false
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+unfixable = ["ALL"]
+
+[tool.ruff.format]
+exclude = ["*"]

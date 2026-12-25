@@ -42,7 +42,7 @@ All CVD-safe palettes are verified with **Viénot 1999 (Prot/Deut)** and **Macha
 
 ## Optional Indicators & Dual-Coding
 
-New installations keep the original reticle shape with **High Contrast** colors. The indicator shows penetration chance and **required / initial penetration** in mm. For example, **10% (138/124)** means 138 mm is required after accounting for preceding layers, versus 124 mm of average penetration at this range before those losses. Drag it with `Ctrl + Left-Click`. Under **Indicator / Text**, choose `percent`, `dots`, `percent_dots` or either tactical style:
+New installations keep the original reticle shape with **High Contrast** colors. The indicator shows penetration chance and **penetration / effective armor** in mm. For example, **10% (124/138)** means 124 mm of average penetration at this range versus 138 mm of effective armor required after accounting for preceding layers. Drag it with `Ctrl + Left-Click`. Under **Indicator / Text**, choose `percent`, `dots`, `percent_dots` or either tactical style:
 
 - **Chevrons** (`chevrons`): down for low chances, up for high chances.
 - **Crosses & Checks** (`symbols`): crosses for low chances, checks for high chances.
@@ -67,7 +67,7 @@ Primary UI integration uses **Aslain Mod Menu** with **5 tabs** and a live Gamef
 | **Reticle Color** | Master toggle, coloring mode, palette (`auto` or 10 built-ins), reticle style (5 HD vector shapes + Vanilla Compatibility), vector size / thickness / pure-black outline / idle color, `alpha_by_tier`, `distinct_zero_color` |
 | **Thresholds** | 1-click playstyle presets, 5-tier cutoffs (`80 / 55 / 30 / 10%`), or 3-tier cutoffs (`75 / 25%`) |
 | **5-Tier Colors** | Per-tier named color overrides and `0% / ricochet` highlight color |
-| **Indicator / Text** | Optional HUD toggle, indicator style, armor/pen details, font size, opacity, tactical backplate, shadow, drag lock |
+| **Indicator / Text** | Optional HUD toggle, indicator style, penetration/armor details, font size, opacity, tactical backplate, shadow, drag lock |
 | **Scheme Guide** | Built-in visual reference cards for palettes, threshold presets, and coloring modes |
 
 ## Installation

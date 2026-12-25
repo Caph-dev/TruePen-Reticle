@@ -1,14 +1,10 @@
 # -*- coding: utf-8 -*-
-import importlib.util
-import os
-import sys
-import tempfile
 import unittest
-from types import ModuleType
 
-MOD_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
-)
+if __package__:
+    from ._mod_loader import load_mod_module
+else:
+    from _mod_loader import load_mod_module
 
 
 class _FakeAslainApi(object):
@@ -43,53 +39,8 @@ class _FakeLegacyApi(object):
 
 class AslainMenuAndI18nTests(unittest.TestCase):
     def _load_mod(self, client_lang='zh_cn', aslain_api=None, legacy_api=None):
-        tmpdir = tempfile.mkdtemp(prefix='tpr_aslain_test_')
-        orig_cwd = os.getcwd()
-        os.chdir(tmpdir)
-        self.addCleanup(os.chdir, orig_cwd)
-
-        injected = {}
-
-        def inject(name, module):
-            injected[name] = sys.modules.get(name)
-            sys.modules[name] = module
-
-        def restore_modules():
-            for name, prev in injected.items():
-                if prev is None:
-                    sys.modules.pop(name, None)
-                else:
-                    sys.modules[name] = prev
-
-        self.addCleanup(restore_modules)
-
-        helpers_mod = ModuleType('helpers')
-        helpers_mod.getLanguageCode = lambda: client_lang
-        helpers_mod.getClientLanguage = lambda: client_lang
-        inject('helpers', helpers_mod)
-
-        gui_pkg = ModuleType('gui')
-        gui_pkg.__path__ = []
-        inject('gui', gui_pkg)
-
-        if aslain_api is not None:
-            aslain_mod = ModuleType('gui.aslainMenu')
-            aslain_mod.g_modsSettingsApi = aslain_api
-            aslain_mod.templates = object()
-            inject('gui.aslainMenu', aslain_mod)
-
-        if legacy_api is not None:
-            legacy_mod = ModuleType('gui.modsSettingsApi')
-            legacy_mod.g_modsSettingsApi = legacy_api
-            legacy_mod.templates = object()
-            inject('gui.modsSettingsApi', legacy_mod)
-
-        spec = importlib.util.spec_from_file_location('mod_tpr_aslain_test', MOD_PATH)
-        mod = importlib.util.module_from_spec(spec)
-        inject('mod_tpr_aslain_test', mod)
-        spec.loader.exec_module(mod)
-        self.addCleanup(mod.fini)
-        return mod
+        return load_mod_module(self, 'mod_tpr_aslain_test', client_lang=client_lang,
+                               aslain_api=aslain_api, legacy_api=legacy_api)
 
     def test_localization_en_and_zh_cn_key_parity(self):
         mod = self._load_mod(client_lang='en')

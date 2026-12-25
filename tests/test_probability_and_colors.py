@@ -1,28 +1,10 @@
 # -*- coding: utf-8 -*-
-import importlib.util
-import os
-import sys
-import tempfile
 import unittest
 
-MOD_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
-)
-
-
-def load_mod_module(testcase):
-    tmpdir = tempfile.mkdtemp(prefix='tpr_test_')
-    orig_cwd = os.getcwd()
-    os.chdir(tmpdir)
-    testcase.addCleanup(os.chdir, orig_cwd)
-
-    spec = importlib.util.spec_from_file_location('mod_tpr_under_test', MOD_PATH)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules['mod_tpr_under_test'] = module
-    testcase.addCleanup(sys.modules.pop, 'mod_tpr_under_test', None)
-    spec.loader.exec_module(module)
-    testcase.addCleanup(module.fini)
-    return module
+if __package__:
+    from ._mod_loader import load_mod_module
+else:
+    from _mod_loader import load_mod_module
 
 
 class PenetrationProbabilityMathTests(unittest.TestCase):
@@ -209,7 +191,7 @@ class PenetrationProbabilityMathTests(unittest.TestCase):
 
         self.assertEqual(
             self.mod._format_probability_text(s, {'indicator_style': 'percent', 'show_armor_details': True}),
-            '92% (300/340)',
+            '92% (340/300)',
         )
         self.assertEqual(
             self.mod._format_probability_text(s, {'indicator_style': 'dots'}, tier_label='tier5'),

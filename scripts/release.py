@@ -69,6 +69,8 @@ def load_mod_module():
     os.chdir(tmpdir)
     try:
         spec = importlib.util.spec_from_file_location('mod_tpr_release_check', MOD_PY)
+        if spec is None or spec.loader is None:
+            raise ImportError('Cannot load mod from %s' % MOD_PY)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         return mod

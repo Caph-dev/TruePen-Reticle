@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.  
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-25
+
+### Changed / 变更
+- The indicator now shows penetration before effective armor: **10% (124/138)** means 124 mm average penetration at this range versus 138 mm effective armor required after preceding layers. This matches the mainstream penetration / armor order used by industry-standard penetration calculators. Only the readout order changed; penetration chance, colors and calculations are unchanged.
+  - 指示器数值顺序改为「我方穿深在前、敌方等效装甲在后」：**10% (124/138)** 表示当前距离平均穿深 124 毫米，计入前置损耗后所需等效穿深 138 毫米。与主流穿深计算器保持一致的「穿深 / 装甲」顺序。仅调整显示顺序，击穿概率、配色和计算均不变。
+- Updated the English and Simplified Chinese setting tips, README examples and Gameface preview sample to the new order.
+  - 同步更新中英文设置说明、README 示例和 Gameface 预览示例为新顺序。
+
 ## [0.3.0] - 2026-12-21
 
 ### Added / 新增

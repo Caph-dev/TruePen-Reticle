@@ -79,7 +79,7 @@ except ImportError:
         GREAT_PIERCED = 4
 
 try:
-    from gui import InputHandler
+    import gui.InputHandler as InputHandler
 except ImportError:
     InputHandler = None
 
@@ -135,7 +135,7 @@ else:
 
 MOD_ID = 'caphhh.truePenReticle'
 MOD_NAME = 'TruePen Reticle'
-MOD_VERSION = '0.3.0'
+MOD_VERSION = '0.4.0'
 LOG_PREFIX = '[TruePenReticle] '
 
 CONFIG_RELATIVE_PATH = os.path.join('mods', 'configs', 'TruePenReticle', 'config.json')
@@ -231,8 +231,8 @@ _LOCALIZATION = {
         'show_probability_text_tip': 'Drag with Ctrl + left mouse button in battle. Turn off to show only the reticle.',
         'indicator_style': 'Indicator style',
         'indicator_style_tip': 'Down or cross: low chance. Up or check: high chance. Double marks show the extremes in 5-tier mode. A question mark means uncertain; a slashed circle means no penetration or ricochet.',
-        'show_armor_details': 'Show required / initial penetration (mm)',
-        'show_armor_details_tip': 'Includes penetration lost before the main armor. Example: 10% (138/124) means 138 mm required vs 124 mm average penetration at this range.',
+        'show_armor_details': 'Show penetration / effective armor (mm)',
+        'show_armor_details_tip': 'First number is your average penetration at this range; second is the effective armor required, including losses before the main armor. Example: 10% (124/138) means 124 mm average penetration vs 138 mm required.',
         'text_font_size': 'Indicator size',
         'text_alpha': 'Indicator opacity',
         'text_shadow': 'Show indicator shadow',
@@ -357,8 +357,8 @@ _LOCALIZATION = {
         'show_probability_text_tip': '战斗中按住 Ctrl + 鼠标左键拖动位置。关闭后仅显示准星。',
         'indicator_style': '指示器样式',
         'indicator_style_tip': '向下箭头或叉号表示低概率，向上箭头或对勾表示高概率。五档模式下双符号表示极低或稳穿。问号表示不确定，禁止符号表示无法击穿或跳弹。',
-        'show_armor_details': '显示等效穿深需求 / 初始穿深（毫米）',
-        'show_armor_details_tip': '计入命中主装甲前的穿深损耗。例如 10% (138/124) 表示需要 138 毫米穿深，炮弹在当前距离的初始平均穿深为 124 毫米。',
+        'show_armor_details': '显示我方穿深 / 等效装甲（毫米）',
+        'show_armor_details_tip': '前一个数值是我方炮弹在当前距离的平均穿深，后一个数值是敌方等效装甲需求（计入命中主装甲前的穿深损耗）。例如 10% (124/138) 表示平均穿深 124 毫米，需要 138 毫米。',
         'text_font_size': '指示器字号',
         'text_alpha': '指示器不透明度',
         'text_shadow': '显示指示器阴影',
@@ -1462,7 +1462,8 @@ def compute_pink_color_multipliers(target_rgb, gun_tag_type=None):
     crosshairControls.swf into target_rgb while preserving black outlines
     (offset = 0.0 -> black (0,0,0) stays (0,0,0)).
     """
-    base_r, base_g, base_b = _PINK_FRAME_BASE_RGB.get(gun_tag_type, _DEFAULT_PINK_BASE_RGB)
+    base = _DEFAULT_PINK_BASE_RGB if gun_tag_type is None else _PINK_FRAME_BASE_RGB.get(gun_tag_type, _DEFAULT_PINK_BASE_RGB)
+    base_r, base_g, base_b = base
     r_mul = _clamp(float(target_rgb[0]) / base_r, 0.0, 1.85)
     g_mul = _clamp(float(target_rgb[1]) / base_g, 0.0, 1.85)
     b_mul = _clamp(float(target_rgb[2]) / base_b, 0.0, 1.85)
@@ -1476,7 +1477,7 @@ def compute_vanilla_tint(target_rgb, gun_tag_type=None):
     colored border (e.g. X_noob_55), chooses a hue-matched base frame so green,
     lime, yellow, and mint reticles do not inherit blue/magenta border halos.
     """
-    candidates = _CALIBRATED_VANILLA_FRAMES.get(gun_tag_type)
+    candidates = _CALIBRATED_VANILLA_FRAMES.get(gun_tag_type) if gun_tag_type is not None else None
     if not candidates:
         return 'pink', compute_pink_color_multipliers(target_rgb, gun_tag_type)
 
@@ -2104,7 +2105,7 @@ def _format_probability_text(sample, settings=None, tier_label=None):
     text = '%d%%' % pct
     if cfg.get('show_armor_details', DEFAULT_SETTINGS['show_armor_details']) and sample.outcome == 'main_armor':
         if sample.required_pp is not None and sample.full_pp > 0.0:
-            text = '%d%% (%d/%d)' % (pct, int(round(sample.required_pp)), int(round(sample.full_pp)))
+            text = '%d%% (%d/%d)' % (pct, int(round(sample.full_pp)), int(round(sample.required_pp)))
     if style == 'percent_dots':
         return '%s %s' % (text, _TIER_DOT_BARS.get(label, '●●●○○'))
     return text
@@ -2223,11 +2224,11 @@ class ProbabilityTextRenderer(object):
         hex_color = rgb_to_hex(q_rgb)
 
         if g_guiFlash is not None and COMPONENT_TYPE is not None:
-            self._update_guiflash(text, hex_color, px, py, font_size, alpha, draw_shadow)
+            self._update_guiflash(g_guiFlash, COMPONENT_TYPE, text, hex_color, px, py, font_size, alpha, draw_shadow)
         elif GUI is not None:
-            self._update_gui_text(text, q_rgb, px, py, alpha, draw_shadow)
+            self._update_gui_text(GUI, text, q_rgb, px, py, alpha, draw_shadow)
 
-    def _update_guiflash(self, text, hex_color, px, py, font_size, alpha, draw_shadow):
+    def _update_guiflash(self, flash, component_type, text, hex_color, px, py, font_size, alpha, draw_shadow):
         sw, sh = self._screen_size()
         rel_x = int(round(px - sw * 0.5))
         rel_y = int(round(py - sh * 0.5))
@@ -2240,12 +2241,12 @@ class ProbabilityTextRenderer(object):
             if not self._gf_created:
                 self._gf_shadow = draw_shadow
                 if draw_shadow:
-                    g_guiFlash.createComponent(_HUD_SHADOW_ALIAS, COMPONENT_TYPE.LABEL, {
+                    flash.createComponent(_HUD_SHADOW_ALIAS, component_type.LABEL, {
                         'x': rel_x + 1, 'y': rel_y + 1, 'width': 220, 'height': 40,
                         'alignX': 'center', 'alignY': 'center',
                         'text': html_shadow, 'alpha': alpha * 0.75, 'shadow': None,
                     })
-                g_guiFlash.createComponent(_HUD_ALIAS, COMPONENT_TYPE.LABEL, {
+                flash.createComponent(_HUD_ALIAS, component_type.LABEL, {
                     'x': rel_x, 'y': rel_y, 'width': 220, 'height': 40,
                     'alignX': 'center', 'alignY': 'center',
                     'text': html_main, 'alpha': alpha, 'shadow': None,
@@ -2253,16 +2254,16 @@ class ProbabilityTextRenderer(object):
                 self._gf_created = True
             else:
                 if draw_shadow:
-                    g_guiFlash.updateComponent(_HUD_SHADOW_ALIAS, {
+                    flash.updateComponent(_HUD_SHADOW_ALIAS, {
                         'x': rel_x + 1, 'y': rel_y + 1, 'text': html_shadow, 'alpha': alpha * 0.75, 'visible': True,
                     })
-                g_guiFlash.updateComponent(_HUD_ALIAS, {
+                flash.updateComponent(_HUD_ALIAS, {
                     'x': rel_x, 'y': rel_y, 'text': html_main, 'alpha': alpha, 'visible': True,
                 })
         except Exception:
             self._destroy_guiflash()
 
-    def _update_gui_text(self, text, rgb, px, py, alpha, draw_shadow):
+    def _update_gui_text(self, gui, text, rgb, px, py, alpha, draw_shadow):
         sw, sh = self._screen_size()
         clip_x = (float(px) / float(sw)) * 2.0 - 1.0
         clip_y = 1.0 - (float(py) / float(sh)) * 2.0
@@ -2270,22 +2271,22 @@ class ProbabilityTextRenderer(object):
         try:
             if draw_shadow:
                 if self._gui_shadow is None:
-                    self._gui_shadow = GUI.Text('')
+                    self._gui_shadow = gui.Text('')
                     self._gui_shadow.horizontalAnchor = 'CENTER'
                     self._gui_shadow.verticalAnchor = 'CENTER'
-                    GUI.addRoot(self._gui_shadow)
+                    gui.addRoot(self._gui_shadow)
                 self._gui_shadow.text = text
                 self._gui_shadow.colour = (0, 0, 0, int(a_byte * 0.75))
                 self._gui_shadow.position = (clip_x + 2.0 / sw, clip_y - 2.0 / sh, 0.71)
             elif self._gui_shadow is not None:
-                GUI.delRoot(self._gui_shadow)
+                gui.delRoot(self._gui_shadow)
                 self._gui_shadow = None
 
             if self._gui_text is None:
-                self._gui_text = GUI.Text('')
+                self._gui_text = gui.Text('')
                 self._gui_text.horizontalAnchor = 'CENTER'
                 self._gui_text.verticalAnchor = 'CENTER'
-                GUI.addRoot(self._gui_text)
+                gui.addRoot(self._gui_text)
             self._gui_text.text = text
             self._gui_text.colour = (int(rgb[0]), int(rgb[1]), int(rgb[2]), a_byte)
             self._gui_text.position = (clip_x, clip_y, 0.7)
@@ -2384,8 +2385,11 @@ class _GamefaceProbHud(object):
             self.window = None
 
     def update(self, text, hex_color):
+        if BigWorld is None:
+            return False
         if self.deadline is not None and _now_clock() >= self.deadline:
-            self.owner.fallback('Gameface first frame timed out')
+            if self.owner is not None:
+                self.owner.fallback('Gameface first frame timed out')
             return False
         x_key, y_key = _get_active_offset_keys()
         sw = max(1, int(BigWorld.screenWidth()))
@@ -2500,7 +2504,10 @@ class _BattleProbHud(ProbabilityTextRenderer):
             try:
                 if self.native is None:
                     self.native = _GamefaceProbHud(self)
-                    self.native.window.load()
+                    window = self.native.window
+                    if window is None:
+                        raise RuntimeError('Gameface HUD window unavailable')
+                    window.load()
                 if self.native is None:
                     return
                 if self.native.update(text, rgb_to_hex(self._last_rgb)) or self.failed:
@@ -2518,37 +2525,40 @@ class _HudDragController(object):
     """Optional Ctrl + Left Click dragging for the probability (%) text HUD."""
 
     def __init__(self):
-        self._dragging = False
+        self._drag_start = None
         self._left_down = False
-        self._registered = False
-        self._start_px = None
-        self._start_py = None
+        self._input = None
         self._start_ox = 0.0
         self._start_oy = 0.0
         self._x_key = 'offset_x_arcade'
         self._y_key = 'offset_y_arcade'
 
     def install(self):
-        if self._registered or InputHandler is None or Keys is None or GUI is None:
+        if self._input is not None or InputHandler is None or Keys is None or GUI is None:
             return
         try:
-            InputHandler.g_instance.onKeyDown += self._on_key_down
-            InputHandler.g_instance.onKeyUp += self._on_key_up
-            self._registered = True
+            handler = InputHandler.g_instance
+            handler.onKeyDown += self._on_key_down
+            try:
+                handler.onKeyUp += self._on_key_up
+            except Exception:
+                handler.onKeyDown -= self._on_key_down
+                raise
+            self._input = handler
         except Exception:
-            pass
+            LOG_CURRENT_EXCEPTION()
 
     def uninstall(self):
         self._left_down = False
         self.end_drag(save=True)
-        if not self._registered:
+        handler, self._input = self._input, None
+        if handler is None:
             return
         try:
-            InputHandler.g_instance.onKeyDown -= self._on_key_down
-            InputHandler.g_instance.onKeyUp -= self._on_key_up
+            handler.onKeyDown -= self._on_key_down
+            handler.onKeyUp -= self._on_key_up
         except Exception:
-            pass
-        self._registered = False
+            LOG_CURRENT_EXCEPTION()
 
     @staticmethod
     def _cursor_pixels(mx, my):
@@ -2571,7 +2581,7 @@ class _HudDragController(object):
             return False
 
     def _try_begin_drag(self):
-        if SETTINGS.get('disable_dragging', False) or not SETTINGS['show_probability_text']:
+        if GUI is None or SETTINGS.get('disable_dragging', False) or not SETTINGS['show_probability_text']:
             return
         try:
             cursor = GUI.mcursor()
@@ -2582,15 +2592,14 @@ class _HudDragController(object):
             return
         if not RENDERER.is_point_over_hud(px, py):
             return
-        self._start_px, self._start_py = px, py
         self._x_key, self._y_key = _get_active_offset_keys()
         self._start_ox = float(SETTINGS.get(self._x_key, 0.0))
         self._start_oy = float(SETTINGS.get(self._y_key, 0.045))
-        self._dragging = True
+        self._drag_start = (px, py)
 
     def _on_key_down(self, event):
         try:
-            is_left = event.isMouseButton() and event.key == Keys.KEY_LEFTMOUSE
+            is_left = Keys is not None and event.isMouseButton() and event.key == Keys.KEY_LEFTMOUSE
         except Exception:
             is_left = False
         if self._left_down or not is_left:
@@ -2601,32 +2610,31 @@ class _HudDragController(object):
 
     def _on_key_up(self, event):
         try:
-            if event.isMouseButton() and event.key == Keys.KEY_LEFTMOUSE:
+            if Keys is not None and event.isMouseButton() and event.key == Keys.KEY_LEFTMOUSE:
                 self._left_down = False
                 self.end_drag(save=True)
                 return
-            if self._dragging and not event.isCtrlDown():
+            if self._drag_start is not None and not event.isCtrlDown():
                 self.end_drag(save=True)
         except Exception:
             pass
 
     def end_drag(self, save=True):
-        if not self._dragging:
+        if self._drag_start is None:
             return
-        self._dragging = False
+        self._drag_start = None
         if save:
             save_config()
             RENDERER.refresh_last()
-        self._start_px = None
-        self._start_py = None
 
     def on_mouse_delta(self, dx, dy):
-        if not self._dragging:
+        start = self._drag_start
+        if start is None:
             return
         if SETTINGS.get('disable_dragging', False) or not SETTINGS.get('enabled', True):
             self.end_drag(save=False)
             return
-        if not self._is_key_down(getattr(Keys, 'KEY_LEFTMOUSE', None)):
+        if BigWorld is None or GUI is None or not self._is_key_down(getattr(Keys, 'KEY_LEFTMOUSE', None)):
             self._left_down = False
             self.end_drag(save=True)
             return
@@ -2637,8 +2645,8 @@ class _HudDragController(object):
             sw = max(1.0, float(BigWorld.screenWidth()))
             sh = max(1.0, float(BigWorld.screenHeight()))
             px, py = self._cursor_pixels(*cursor.position)
-            new_ox = _clamp(self._start_ox + (px - self._start_px) / sw, -0.5, 0.5)
-            new_oy = _clamp(self._start_oy + (py - self._start_py) / sh, -0.5, 0.5)
+            new_ox = _clamp(self._start_ox + (px - start[0]) / sw, -0.5, 0.5)
+            new_oy = _clamp(self._start_oy + (py - start[1]) / sh, -0.5, 0.5)
             SETTINGS[self._x_key] = round(new_ox, 4)
             SETTINGS[self._y_key] = round(new_oy, 4)
             RENDERER.refresh_last()
@@ -2776,21 +2784,21 @@ def hook_collect_debug_piercing_data(original, cls, *args, **kwargs):
                     expected_half = sample.full_pp * r
                     use_bounds = False
                     if min_pp_left is not None and max_pp_left is not None and expected_half > 5.0:
-                        obs_half = 0.5 * (float(max_pp_left) - float(min_pp_left))
+                        min_left, max_left = float(min_pp_left), float(max_pp_left)
+                        obs_half = 0.5 * (max_left - min_left)
                         if 0.0 < obs_half < (expected_half - 1.5):
                             use_bounds = True
-                    if sample.trace is not None:
-                        sample.trace['mainLayer'] = len(sample.trace['layers']) - 1
-                        sample.trace['method'] = 'bounds' if use_bounds else 'piercingPercent'
-                    if use_bounds:
-                        sample.probability = compute_probability_from_remaining_bounds(min_pp_left, max_pp_left, r)
-                        # Map the zero-residual threshold back to the original roll's mm scale.
-                        mid_left = 0.5 * (float(min_pp_left) + float(max_pp_left))
-                        sample.required_pp = max(0.0, sample.full_pp - mid_left * expected_half / obs_half)
-                    else:
+                            sample.probability = compute_probability_from_remaining_bounds(min_left, max_left, r)
+                            # Map the zero-residual threshold back to the original roll's mm scale.
+                            mid_left = 0.5 * (min_left + max_left)
+                            sample.required_pp = max(0.0, sample.full_pp - mid_left * expected_half / obs_half)
+                    if not use_bounds:
                         sample.probability = compute_penetration_probability(piercing_pct, r)
                         sample.required_pp = (sample.full_pp * sample.piercing_percent / 100.0
                                               if sample.piercing_percent is not None else None)
+                    if sample.trace is not None:
+                        sample.trace['mainLayer'] = len(sample.trace['layers']) - 1
+                        sample.trace['method'] = 'bounds' if use_bounds else 'piercingPercent'
         except Exception:
             LOG_CURRENT_EXCEPTION()
     return original(cls, *args, **kwargs)
@@ -3006,7 +3014,7 @@ def hook_update_vehicle_health(original, self, *args, **kwargs):
 
 def hook_avatar_handle_mouse_event(original, self, *args, **kwargs):
     result = original(self, *args, **kwargs)
-    if not _HUD_DRAG._dragging:
+    if _HUD_DRAG._drag_start is None:
         return result
     try:
         dx, dy = _mouse_deltas(args, kwargs)
@@ -3355,6 +3363,13 @@ def _mount_preview_model():
     return child.getViewModel()
 
 
+def _reset_color_values():
+    values = {'custom_tier_colors': False}  # type: dict[str, object]
+    for key in TIER5_COLOR_KEYS + ('zero_color',):
+        values[key] = 'preset'
+    return values
+
+
 class _MenuPreview(object):
     """Live Gameface HTML/Canvas preview mounted inside Aslain Mod Menu."""
 
@@ -3435,13 +3450,12 @@ class _MenuPreview(object):
             elif var_name == 'tier3_presets' and action in _TIER3_PRESETS:
                 patch = _TIER3_PRESETS[action]
             elif var_name == 'reset_custom_colors':
-                patch = dict((k, 'preset') for k in TIER5_COLOR_KEYS + ('zero_color',))
-                patch['custom_tier_colors'] = False
+                patch = _reset_color_values()
             elif var_name == 'reset_defaults':
                 patch = _without_position_settings(DEFAULT_SETTINGS)
                 patch.pop('enabled', None)
             if patch is not None:
-                merged = copy.deepcopy(self.draft)
+                merged = copy.deepcopy(self.draft)  # type: dict[str, object]
                 merged.update(normalize_settings_payload(patch))
                 self.draft = sanitize_settings(merged)
         if var_name == 'reset_position':
@@ -3699,8 +3713,7 @@ def on_menu_button_clicked(linkage, var_name, value=None, name=None):
             return
 
         if var_name == 'reset_custom_colors':
-            reset_colors = dict((k, 'preset') for k in TIER5_COLOR_KEYS + ('zero_color',))
-            reset_colors['custom_tier_colors'] = False
+            reset_colors = _reset_color_values()
             if not _apply_control_values_to_menu(reset_colors):
                 on_settings_changed(MOD_ID, reset_colors)
             return
@@ -3793,7 +3806,7 @@ def register_mod_settings():
     if _using_aslain:
         try:
             can_open = getattr(g_modsSettingsApi, 'canOpenWindow', None)
-            if can_open is None or can_open():
+            if g_modsSettingsApi is not None and (can_open is None or can_open()):
                 _MENU_PREVIEW = _create_menu_preview(g_modsSettingsApi)
                 SETTINGS_TEMPLATE = build_settings_template()
                 btn_handler = _MENU_PREVIEW.on_button if _MENU_PREVIEW is not None else on_menu_button_clicked

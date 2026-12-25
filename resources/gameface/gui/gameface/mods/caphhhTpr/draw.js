@@ -171,7 +171,7 @@
         if (cfg.tierSymbols) return cfg.tierSymbols[isRicochet ? 'zero' : label];
         var txt = pctInt + '%';
         if (cfg.showArmor !== false && !isRicochet) {
-            txt = pctInt + '% (' + curArmor + '/340)';
+            txt = pctInt + '% (340/' + curArmor + ')';
         }
         if (style === 'percent_dots') {
             return txt + ' ' + (TIER_DOTS[label] || '●●●○○');

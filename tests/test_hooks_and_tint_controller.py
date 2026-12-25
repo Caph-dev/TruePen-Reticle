@@ -1,14 +1,10 @@
 # -*- coding: utf-8 -*-
-import importlib.util
-import os
-import sys
-import tempfile
 import unittest
-from types import ModuleType
 
-MOD_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
-)
+if __package__:
+    from ._mod_loader import fake_module, load_mod_module
+else:
+    from _mod_loader import fake_module, load_mod_module
 
 
 class _FakeColorTransform(object):
@@ -149,12 +145,7 @@ class _FakeShell(object):
 
 class HooksAndTintControllerTests(unittest.TestCase):
     def _load_with_fakes(self):
-        tmpdir = tempfile.mkdtemp(prefix='tpr_hook_test_')
-        orig_cwd = os.getcwd()
-        os.chdir(tmpdir)
-        self.addCleanup(os.chdir, orig_cwd)
-
-        # Fresh classes with exact WoT class names so __private name mangling matches real client
+        # Fresh classes with the exact attribute names targeted by the client hooks.
         class _CrosshairShotResults(object):
             @classmethod
             def __collectDebugPiercingData(cls, piercingList, penArmor, cos, minPP, maxPP, ppPct, matInfo, res):
@@ -209,12 +200,12 @@ class HooksAndTintControllerTests(unittest.TestCase):
             def _getShotResult(self, gunMarkerState, supportMarkersInfo):
                 return self.__shotResultResolver.getShotResult(gunMarkerState)
 
-            def __setEnabled(self, viewID):
+            def _ShotResultIndicatorPlugin__setEnabled(self, viewID):
                 if self.__isEnabled:
                     for mtype, shot_res in self.__cache.items():
                         self._parentObj.setGunMarkerColor(mtype, self.__colors[shot_res])
 
-            def __onGunMarkerStateChanged(self, markerType, gunMarkerState, supportMarkersInfo):
+            def _ShotResultIndicatorPlugin__onGunMarkerStateChanged(self, markerType, gunMarkerState, supportMarkersInfo):
                 if not self.__isEnabled:
                     return
                 res = self._getShotResult(gunMarkerState, supportMarkersInfo)
@@ -223,25 +214,15 @@ class HooksAndTintControllerTests(unittest.TestCase):
                 if self._parentObj.setGunMarkerColor(markerType, self.__colors[res]):
                     self.__cache[markerType] = res
 
-        gmc_mod = ModuleType('AvatarInputHandler.gun_marker_ctrl')
-        gmc_mod._CrosshairShotResults = _CrosshairShotResults
-
-        plugins_mod = ModuleType('gui.Scaleform.daapi.view.battle.shared.crosshair.plugins')
-        plugins_mod.ShotResultIndicatorPlugin = ShotResultIndicatorPlugin
-        plugins_mod._SETTINGS_KEY_TO_VIEW_ID = {'arcade': 1}
-
-        spec = importlib.util.spec_from_file_location('mod_tpr_hook_test', MOD_PATH)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules['mod_tpr_hook_test'] = mod
-        self.addCleanup(sys.modules.pop, 'mod_tpr_hook_test', None)
-
-        spec.loader.exec_module(mod)
-        self.addCleanup(mod.fini)
-
-        # Inject fake WoT modules and re-install hooks cleanly
-        mod._gun_marker_ctrl_module = gmc_mod
-        mod._crosshair_plugins_module = plugins_mod
-        mod.HOOKS_INSTALLED = False
+        mod = load_mod_module(self, 'mod_tpr_hook_test')
+        vars(mod).update(
+            _gun_marker_ctrl_module=fake_module('AvatarInputHandler.gun_marker_ctrl',
+                                               _CrosshairShotResults=_CrosshairShotResults),
+            _crosshair_plugins_module=fake_module(
+                'gui.Scaleform.daapi.view.battle.shared.crosshair.plugins',
+                ShotResultIndicatorPlugin=ShotResultIndicatorPlugin, _SETTINGS_KEY_TO_VIEW_ID={'arcade': 1}),
+            HOOKS_INSTALLED=False,
+        )
         mod.install_hooks()
         return mod, _CrosshairShotResults, ShotResultIndicatorPlugin
 
@@ -251,8 +232,7 @@ class HooksAndTintControllerTests(unittest.TestCase):
         plugin = plugin_cls(_FakeContainer())
         aim = plugin._ShotResultIndicatorPlugin__onGunMarkerStateChanged
         logs = []
-        mod.LOG_WARNING = logs.append
-        mod._now_clock = lambda: 10.0
+        vars(mod).update(LOG_WARNING=logs.append, _now_clock=lambda: 10.0)
         direct = {'armor': 118.0, 'full_pp': 124.0}
         layered = dict(direct, loss=20.4)
         aim(1, layered, None)
@@ -267,8 +247,8 @@ class HooksAndTintControllerTests(unittest.TestCase):
         aim(1, {'mode': 'modern_he'}, None)
         records = [json.loads(line.split(' PEN ', 1)[1]) for line in logs if '[TPR_DEBUG] PEN ' in line]
         normal, discrepant, narrowed = records
-        self.assertEqual(normal['hud'], '72% (118/124)')
-        self.assertEqual(discrepant['hud'], '8% (138/124)')
+        self.assertEqual(normal['hud'], '72% (124/118)')
+        self.assertEqual(discrepant['hud'], '8% (124/138)')
         self.assertAlmostEqual(discrepant['requiredPP'], 138.4)
         self.assertEqual(discrepant['method'], 'piercingPercent')
         self.assertTrue(discrepant['fresh'] and discrepant['discrepancy'])
@@ -284,14 +264,14 @@ class HooksAndTintControllerTests(unittest.TestCase):
         self.assertEqual(narrowed['method'], 'bounds')
         self.assertLess(narrowed['probability'], baseline)
         self.assertAlmostEqual(narrowed['requiredPP'], 124 + 14.4 * 31 / 22)
-        self.assertEqual(narrowed['hud'], '2% (144/124)')
+        self.assertEqual(narrowed['hud'], '2% (124/144)')
 
     def test_recorded_ap_readouts_use_client_percent_without_previous_layer_callbacks(self):
         mod, _, _ = self._load_with_fakes()
         mod.SETTINGS.update(debug_logging=False, show_armor_details=True, indicator_style='percent')
         for full, armor, pct, low, high, expected in (
-            (124.46215616861979, 117.89528677917177, 110.79294383455236, -45, 17, '10% (138/124)'),
-            (123.47312350802952, 117.63625386772942, 111.47061802383162, -46, 16, '8% (138/123)'),
+            (124.46215616861979, 117.89528677917177, 110.79294383455236, -45, 17, '10% (124/138)'),
+            (123.47312350802952, 117.63625386772942, 111.47061802383162, -46, 16, '8% (123/138)'),
         ):
             sample = mod.ShotProbabilitySample()
             sample.full_pp = full
@@ -423,13 +403,14 @@ class HooksAndTintControllerTests(unittest.TestCase):
         mod.SETTINGS['enabled'] = False
         mod.apply_runtime_settings()
         sample_class = mod.ShotProbabilitySample
-        mod.ShotProbabilitySample = lambda: self.fail('disabled shot allocated a sample')
+        vars(mod)['ShotProbabilitySample'] = lambda: self.fail('disabled shot allocated a sample')
         update(1, marker, None)
         self.assertEqual(container.color_calls[-1], ('arcadeGunMarker', 'orange'))
-        self.assertEqual(shot_cls.getShotResult(marker), shot_cls.getShotResult._caphhh_tpr_original(shot_cls, marker))
+        original = getattr(shot_cls.getShotResult, '_caphhh_tpr_original')
+        self.assertEqual(shot_cls.getShotResult(marker), original(shot_cls, marker))
         self.assertIsNone(mod._LAST_SAMPLE)
         self.assertFalse(mod._LAST_SAMPLE_BY_MARKER)
-        mod.ShotProbabilitySample = sample_class
+        vars(mod)['ShotProbabilitySample'] = sample_class
         mod.SETTINGS['enabled'] = True
         mod.apply_runtime_settings()
         update(1, marker, None)

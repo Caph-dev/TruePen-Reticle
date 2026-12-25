@@ -1,14 +1,10 @@
 # -*- coding: utf-8 -*-
-import importlib.util
-import os
-import sys
-import tempfile
 import unittest
-from types import ModuleType
 
-MOD_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', 'python', 'gui', 'mods', 'mod_caphhh_truepen_reticle.py')
-)
+if __package__:
+    from ._mod_loader import load_mod_module
+else:
+    from _mod_loader import load_mod_module
 
 
 class _EventSlot(object):
@@ -92,47 +88,7 @@ class _FakeGamefaceNative(object):
 
 class GamefaceHudAndPreviewTests(unittest.TestCase):
     def _load_mod(self, aslain_api=None, client_lang='zh_cn'):
-        tmpdir = tempfile.mkdtemp(prefix='tpr_gf_test_')
-        orig_cwd = os.getcwd()
-        os.chdir(tmpdir)
-        self.addCleanup(os.chdir, orig_cwd)
-
-        injected = {}
-
-        def inject(name, module):
-            injected[name] = sys.modules.get(name)
-            sys.modules[name] = module
-
-        def restore():
-            for name, prev in injected.items():
-                if prev is None:
-                    sys.modules.pop(name, None)
-                else:
-                    sys.modules[name] = prev
-
-        self.addCleanup(restore)
-
-        helpers_mod = ModuleType('helpers')
-        helpers_mod.getLanguageCode = lambda: client_lang
-        helpers_mod.getClientLanguage = lambda: client_lang
-        inject('helpers', helpers_mod)
-
-        gui_pkg = ModuleType('gui')
-        gui_pkg.__path__ = []
-        inject('gui', gui_pkg)
-
-        if aslain_api is not None:
-            aslain_mod = ModuleType('gui.aslainMenu')
-            aslain_mod.g_modsSettingsApi = aslain_api
-            aslain_mod.templates = object()
-            inject('gui.aslainMenu', aslain_mod)
-
-        spec = importlib.util.spec_from_file_location('mod_tpr_gf_test', MOD_PATH)
-        mod = importlib.util.module_from_spec(spec)
-        inject('mod_tpr_gf_test', mod)
-        spec.loader.exec_module(mod)
-        self.addCleanup(mod.fini)
-        return mod
+        return load_mod_module(self, 'mod_tpr_gf_test', client_lang=client_lang, aslain_api=aslain_api)
 
     def test_aslain_live_preview_4_columns_and_live_draft_stream(self):
         api = _FakeAslainFullApi()
@@ -153,7 +109,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
 
         # Mount fake preview model when Aslain window opens
         fake_model = _FakePreviewModel()
-        mod._mount_preview_model = lambda: fake_model
+        vars(mod)['_mount_preview_model'] = lambda: fake_model
         api.onWindowOpened.fire()
         self.assertEqual(len(fake_model.payloads), 1)
         first = fake_model.payloads[0]
@@ -217,7 +173,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
         api = _FakeAslainFullApi()
         mod = self._load_mod(aslain_api=api)
         model = _FakePreviewModel()
-        mod._mount_preview_model = lambda: model
+        vars(mod)['_mount_preview_model'] = lambda: model
         api.onWindowOpened.fire()
         for index, style, mark in ((2, 'symbols', '××'), (4, 'chevrons', '∨∨'), (3, 'percent_dots', None)):
             api.live_callbacks[mod.MOD_ID](mod.MOD_ID, {'indicator_style': index})
@@ -231,7 +187,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
 
     def test_backplate_toggle_republishes_layout_for_unchanged_shot(self):
         mod = self._load_mod()
-        mod.BigWorld = type('Screen', (), {'screenWidth': lambda: 1920, 'screenHeight': lambda: 1080})
+        vars(mod)['BigWorld'] = type('Screen', (), {'screenWidth': lambda: 1920, 'screenHeight': lambda: 1080})
         mod.SETTINGS.update(text_backplate=False, text_alpha=0.75, alpha_by_tier=True)
         frames = []
         hud = mod._GamefaceProbHud.__new__(mod._GamefaceProbHud)
@@ -247,7 +203,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
 
     def test_battle_gameface_hud_render_hit_bounds_and_fallback(self):
         mod = self._load_mod(aslain_api=None, client_lang='en')
-        mod.BigWorld = type('FakeBW', (object,), {'screenWidth': staticmethod(lambda: 1920), 'screenHeight': staticmethod(lambda: 1080)})
+        vars(mod)['BigWorld'] = type('FakeBW', (object,), {'screenWidth': staticmethod(lambda: 1920), 'screenHeight': staticmethod(lambda: 1080)})
         mod.SETTINGS['show_probability_text'] = True
         mod.SETTINGS['indicator_style'] = 'percent_dots'
         mod.SETTINGS['show_armor_details'] = True
@@ -259,7 +215,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
             created.append(inst)
             return inst
 
-        mod._GamefaceProbHud = fake_ctor
+        vars(mod)['_GamefaceProbHud'] = fake_ctor
 
         sample = mod.ShotProbabilitySample()
         sample.outcome = 'main_armor'
@@ -269,7 +225,7 @@ class GamefaceHudAndPreviewTests(unittest.TestCase):
 
         mod.RENDERER.update(sample, (24, 255, 64), tier_label='tier5')
         self.assertEqual(len(created), 1)
-        self.assertEqual(created[0].updates[-1], ('92% (300/340) ●●●●●', '#18FF40'))
+        self.assertEqual(created[0].updates[-1], ('92% (340/300) ●●●●●', '#18FF40'))
         self.assertTrue(mod.RENDERER.is_point_over_hud(950, 580))
         self.assertFalse(mod.RENDERER.is_point_over_hud(200, 200))
 

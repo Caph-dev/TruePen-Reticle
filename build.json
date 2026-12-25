@@ -6,7 +6,7 @@
     },
     "info": {
         "archive_name": "caphhh.TruePenReticle.zip",
-        "description": "Dynamically colors the crosshair armor penetration indicator using exact normal-distribution penetration probability.",
+        "description": "Dynamically colors the crosshair armor penetration indicator using estimated normal-distribution penetration probability.",
         "id": "caphhh.truePenReticle",
         "name": "TruePen Reticle",
         "package_name": "caphhh.TruePenReticle.wotmod",

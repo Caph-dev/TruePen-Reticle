@@ -6,10 +6,11 @@ build/
 temp/
 *.log
 
-# Built release binaries (uploaded to GitHub Releases instead of bloating Git history)
-/release/*.wotmod
-/release/*.zip
-/release/SHA256SUMS.txt
+# Built release binaries and local artifacts (uploaded to GitHub Releases instead of bloating Git history)
+/release/
+
+# WGMods submission materials kept locally
+/assets/wgmods/
 
 # Bundled third-party dependency binaries placed locally for packaging
 /deps/*.wotmod
